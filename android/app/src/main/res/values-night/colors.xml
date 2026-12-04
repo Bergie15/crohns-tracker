@@ -6,4 +6,8 @@
     <color name="widget_btn">#2B2B28</color>
     <color name="widget_text">#FFFFFF</color>
     <color name="widget_text2">#C3C2B7</color>
+    <color name="widget_accent">#3987E5</color>
+    <color name="widget_sel">#1D2D43</color>
+    <color name="widget_danger">#E66767</color>
+    <color name="widget_flag">#3A1F1F</color>
 </resources>

@@ -52,7 +52,7 @@ icons/                App icons
 
 ## Android app & widget
 
-The `android/` folder wraps the same web app in a small native Android app (no internet permission, so it can't send data anywhere) and adds a **"Log a BM" home-screen widget**: tap a Bristol type (1–7) and the app opens with that type and the exact time of the tap filled in, ready for pain, urgency and symptoms. Save (or Cancel) returns to the home screen.
+The `android/` folder wraps the same web app in a small native Android app (no internet permission, so it can't send data anywhere) and adds a **"Log a BM" home-screen widget** for logging without opening the app: tap a Bristol type (1–7), pain (0–10), and any of Blood / Mucus / Urgent / Accident, then **Log ✓**. The entry is timed when you tap Log; the widget confirms it and shows today's count. **More…** opens the full form with your selections filled in (for notes, color, other symptoms). Widget entries are held in the app's private files and added to the main log the next time the app opens.
 
 Data lives in the app's private storage, with a second copy in its private files that Android's own device backup includes. Backups and CSV exports open the system "Save to…" picker (Downloads, Drive, etc.).
 

@@ -1653,20 +1653,27 @@
 
   let quickMode = false;
 
-  function quickLog(bristol, ts) {
+  // From the widget's "More…" button: carries over whatever was selected.
+  function quickLog(bristol, ts, pain, urgency, abnormalities) {
     const n = Number(bristol);
     const when = new Date(Number(ts) || Date.now());
-    if (!(n >= 1 && n <= 7)) return;
     resetForm('bm');
     setLogType('bm');
     showView('log');
     $('#f-when').value = toLocalInput(when);
-    setRadio(form, 'bristol', n);
+    if (n >= 1 && n <= 7) setRadio(form, 'bristol', n);
+    $('#f-pain').value = Math.min(10, Math.max(0, Number(pain) || 0));
+    setRadio(form, 'urgency', [0, 1, 2, 3].includes(Number(urgency)) ? Number(urgency) : 0);
+    String(abnormalities || '').split(',').filter(Boolean).forEach(a => {
+      const cb = form.querySelector(`input[name="abn"][value="${a}"]`);
+      if (cb) cb.checked = true;
+    });
+    updatePainOut();
     updateBristolHint();
     updateBeforeFood();
     quickMode = true;
     const banner = $('#quick-banner');
-    banner.innerHTML = `<b>Type ${n} at ${esc(fmtTime(when))}</b> — add any symptoms, then Save.`;
+    banner.innerHTML = `<b>${n >= 1 && n <= 7 ? `Type ${n} at ` : 'At '}${esc(fmtTime(when))}</b> — add any details, then Save.`;
     banner.classList.remove('hidden');
     $('.btn-cancel', form).classList.remove('hidden');
     $('#f-pain').closest('.field').scrollIntoView({ block: 'start' });
@@ -1679,7 +1686,29 @@
     if (!form.elements.id.value) $('.btn-cancel', form).classList.add('hidden');
   }
 
-  window.GutLog = { quickLog };
+  // Entries logged on the widget wait in the native app until picked up here.
+  function syncWidget() {
+    if (!NATIVE || !NATIVE.takePending) return;
+    let incoming;
+    try { incoming = JSON.parse(NATIVE.takePending() || '[]'); } catch (e) { return; }
+    if (!Array.isArray(incoming) || !incoming.length) return;
+    const have = new Set(store.entries.map(e => e.id));
+    const fresh = incoming.filter(e => isValidEntry(e) && !have.has(e.id));
+    if (fresh.length) {
+      store.entries.push(...fresh);
+      if (!saveStore()) return;
+    }
+    // Only now that they're saved can the widget's copies go.
+    NATIVE.ackPending(JSON.stringify(incoming.map(e => e && e.id).filter(Boolean)));
+    if (!fresh.length) return;
+    updateHeader();
+    if (currentView === 'history') renderHistory();
+    if (currentView === 'insights') renderInsights();
+    if (currentView === 'triggers') renderTriggers();
+    if (currentView === 'log') refreshLogExtras();
+  }
+
+  window.GutLog = { quickLog, syncWidget };
 
   // ---------- Init ----------
 
@@ -1768,6 +1797,8 @@
 
     if (NATIVE) {
       document.documentElement.classList.add('native');
+      syncWidget();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncWidget(); });
     } else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed', err));
     }

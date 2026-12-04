@@ -7,4 +7,8 @@
     <color name="widget_btn">#EEEDE8</color>
     <color name="widget_text">#0B0B0B</color>
     <color name="widget_text2">#52514E</color>
+    <color name="widget_accent">#2A78D6</color>
+    <color name="widget_sel">#E3EEFB</color>
+    <color name="widget_danger">#C4302F</color>
+    <color name="widget_flag">#FBE9E9</color>
 </resources>

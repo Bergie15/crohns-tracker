@@ -16,6 +16,16 @@ class Bridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun restore(): String = Store.read(activity) ?: ""
 
+    /** Entries logged from the widget, as a JSON array. */
+    @JavascriptInterface
+    fun takePending(): String = Store.pending(activity)
+
+    /** The app has saved these widget entries (JSON array of ids). */
+    @JavascriptInterface
+    fun ackPending(idsJson: String) {
+        Store.ackPending(activity, idsJson)
+    }
+
     @JavascriptInterface
     fun saveFile(name: String, mime: String, content: String) {
         activity.runOnUiThread { activity.saveFile(name, mime, content) }

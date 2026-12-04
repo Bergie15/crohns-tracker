@@ -3,8 +3,12 @@
     <string name="app_name">Gut Log</string>
     <string name="widget_name">Log a BM</string>
     <string name="widget_title">Log a BM</string>
-    <string name="widget_desc">Tap a Bristol type to log a bowel movement at the current time.</string>
-    <string name="widget_hint">Tap your type — the time is recorded</string>
+    <string name="widget_desc">Log a bowel movement right from the home screen: Bristol type, pain and symptoms, timed when you tap Log.</string>
+    <string name="widget_pick_type">Pick a type</string>
+    <string name="widget_clear">Clear</string>
+    <string name="widget_more">More…</string>
+    <string name="widget_log">Log ✓</string>
+    <string name="widget_logged">✓ Logged type %1$d at %2$s</string>
     <string name="widget_none_today">None today</string>
     <plurals name="widget_today">
         <item quantity="one">%1$d today · last %2$s</item>
@@ -17,4 +21,14 @@
     <string name="type_5">Type 5: Soft blobs</string>
     <string name="type_6">Type 6: Mushy</string>
     <string name="type_7">Type 7: Watery</string>
+    <string name="type_name">Type %1$d · %2$s</string>
+    <string-array name="bristol_names">
+        <item>Hard lumps</item>
+        <item>Lumpy sausage</item>
+        <item>Cracked sausage</item>
+        <item>Smooth snake</item>
+        <item>Soft blobs</item>
+        <item>Mushy</item>
+        <item>Watery</item>
+    </string-array>
 </resources>

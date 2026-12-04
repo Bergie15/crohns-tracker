@@ -22,7 +22,8 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private var pageLoaded = false
-    private var pendingQuick: Pair<Int, Long>? = null
+    private data class QuickLog(val bristol: Int, val ts: Long, val pain: Int, val urgency: Int, val abnormalities: String)
+    private var pendingQuick: QuickLog? = null
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: String? = null
@@ -90,6 +91,11 @@ class MainActivity : Activity() {
         web.loadUrl("https://$HOST/assets/index.html")
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (pageLoaded) web.evaluateJavascript("window.GutLog && GutLog.syncWidget()", null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
@@ -97,18 +103,25 @@ class MainActivity : Activity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action != ACTION_QUICK_LOG) return
-        val bristol = intent.getIntExtra(EXTRA_BRISTOL, 0)
-        if (bristol !in 1..7) return
         // The time of the tap is the time of the bowel movement.
-        pendingQuick = bristol to System.currentTimeMillis()
+        pendingQuick = QuickLog(
+            intent.getIntExtra(EXTRA_BRISTOL, 0),
+            System.currentTimeMillis(),
+            intent.getIntExtra(EXTRA_PAIN, 0),
+            intent.getIntExtra(EXTRA_URGENCY, 0),
+            intent.getStringExtra(EXTRA_ABN) ?: ""
+        )
         setIntent(Intent(this, MainActivity::class.java))
         if (pageLoaded) runPendingQuick()
     }
 
     private fun runPendingQuick() {
-        val (bristol, ts) = pendingQuick ?: return
+        val q = pendingQuick ?: return
         pendingQuick = null
-        web.evaluateJavascript("window.GutLog && GutLog.quickLog($bristol, $ts)", null)
+        val abn = q.abnormalities.replace(Regex("[^a-z_,]"), "")
+        web.evaluateJavascript(
+            "window.GutLog && GutLog.quickLog(${q.bristol}, ${q.ts}, ${q.pain}, ${q.urgency}, '$abn')", null
+        )
     }
 
     /** Called from JS: let the user choose where to save an export. */
@@ -170,6 +183,9 @@ class MainActivity : Activity() {
         const val HOST = "appassets.androidplatform.net"
         const val ACTION_QUICK_LOG = "io.github.bergie15.gutlog.QUICK_LOG"
         const val EXTRA_BRISTOL = "bristol"
+        const val EXTRA_PAIN = "pain"
+        const val EXTRA_URGENCY = "urgency"
+        const val EXTRA_ABN = "abnormalities"
         private const val REQ_OPEN = 1
         private const val REQ_SAVE = 2
     }
