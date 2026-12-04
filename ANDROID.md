@@ -1,0 +1,85 @@
+# Gut Log for Android: install & update guide
+
+Gut Log runs as a regular Android app with a **"Log a BM" home-screen widget**. It isn't in the Play Store; you install it straight from this repo's GitHub release.
+
+**Download link (always the newest version):**
+https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk
+
+You can also find it on the [Releases page](https://github.com/Bergie15/crohns-tracker/releases/tag/android-latest), or tap **Download for Android** on the web app's **Data** tab.
+
+---
+
+## First install
+
+1. **Allow Chrome to install apps** (one time).
+   On a Samsung phone: **Settings → Apps → ⋮ (top right) → Special access → Install unknown apps → Chrome → turn on "Allow from this source"**.
+   On other phones, search Settings for **"unknown apps"**. If you use a different browser, allow that browser instead.
+2. **Samsung only:** if the install is blocked even with that setting on, turn off **Settings → Security and privacy → Auto Blocker**.
+3. On the phone, open the download link above. Chrome saves `gut-log.apk`.
+4. Open the downloaded file (from Chrome's download message, or **Files → Downloads**) and tap **Install**.
+5. If **Google Play Protect** says the app is unrecognized, tap **More details → Install anyway**. It warns about any app that doesn't come from the Play Store.
+6. Open **Gut Log** from your app drawer.
+
+You can turn the "unknown apps" and Auto Blocker settings back off afterwards. You'll need them on again for each update.
+
+## Move your entries from the web version (one time)
+
+The app keeps its own private copy of your log, so bring existing entries over once:
+
+1. In the **web version**: **Data → Download backup (JSON)**.
+2. In the **app**: **Data → Restore / merge from backup**, then pick that file.
+
+Restoring merges, so it never deletes anything already in the app.
+
+## Add the widget
+
+1. Long-press an empty spot on the home screen and tap **Widgets**.
+2. Find **Gut Log** and drag **"Log a BM"** onto the screen.
+3. Long-press the widget to resize it. It's designed for about 4×5 cells and fills whatever height you give it.
+
+**Using it:** tap a Bristol type (1–7), then pain, urgency, blood, any other symptoms and color, then **Log ✓**. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
+- **Clear** resets your selections.
+- **More…** opens the full form in the app with your selections filled in, for adding notes.
+- Widget entries are stored on the phone right away and appear in History, Insights and Triggers the next time you open the app.
+
+---
+
+## Updating
+
+1. Turn **Install unknown apps** for Chrome back on (and Auto Blocker off, on Samsung) if you turned them off.
+2. Open the same download link: https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk
+3. Open the file and tap **Update** (or **Install**).
+
+Updates install over the existing app, and **your data stays**. Don't uninstall first: uninstalling deletes the app's data.
+
+To see which version you have, the [release page](https://github.com/Bergie15/crohns-tracker/releases/tag/android-latest) says which build is newest.
+
+If the widget looks wrong after an update, remove it (long-press → **Remove**) and add it again.
+
+---
+
+## Your data
+
+- Everything stays on your phone. The app has **no internet permission**, so it can't send anything anywhere.
+- The app keeps a second copy in its private files, which Android's own phone backup (Google or Samsung Cloud) includes.
+- For a copy you control: **Data → Download backup (JSON)** opens a "Save to…" picker, so you can save it to Downloads or Google Drive. **Download spreadsheet (CSV)** is handy for your doctor.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| **"App not installed"** or "conflicts with an existing package" when updating | The download may be incomplete: delete it and download again. **Don't uninstall the app to get around this**, because that deletes your data. Back up first (Data → Download backup) if you ever must. |
+| Install button greyed out / "blocked" | Check **Install unknown apps** for your browser, and **Auto Blocker** on Samsung (see First install). |
+| Widget says **"Can't load widget"** or looks outdated | Remove the widget and add it again. If it persists, install the latest version. |
+| Widget entries aren't in History | Open the app; they're added when it opens. |
+| Lost entries after moving to a new phone | Restore from your latest backup file: **Data → Restore / merge from backup**. |
+
+---
+
+## For the repo owner: how builds work
+
+- Every push that changes the app (`android/`, `index.html`, `css/`, `js/`, `icons/`) runs the **Android app** workflow in [Actions](https://github.com/Bergie15/crohns-tracker/actions). Pushes to `main` also sign the app and replace `gut-log.apk` on the **android-latest** release.
+- The signing key is stored encrypted in `android/keystore.p12.enc` and unlocked by the `ANDROID_KEYSTORE_PASSWORD` repository secret (Settings → Secrets and variables → Actions).
+- **Keep that password safe** (e.g. in a password manager) and don't delete the secret or the `.enc` file. Every update must be signed with the same key, or Android refuses to install it over the existing app.

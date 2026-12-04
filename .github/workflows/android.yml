@@ -92,7 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes="Install on Android: download gut-log.apk on your phone and open it. Build ${{ github.run_number }} from ${GITHUB_SHA::7}."
+          notes="Build ${{ github.run_number }} from ${GITHUB_SHA::7}. Download gut-log.apk on your Android phone and open it to install or update (your data is kept). Full steps: https://github.com/${{ github.repository }}/blob/main/ANDROID.md"
           if gh release view android-latest >/dev/null 2>&1; then
             gh release upload android-latest gut-log.apk --clobber
             gh release edit android-latest --notes "$notes"

@@ -52,6 +52,8 @@ icons/                App icons
 
 ## Android app & widget
 
+📲 **[Install & update guide →](ANDROID.md)** · [Download the latest APK](https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk)
+
 The `android/` folder wraps the same web app in a small native Android app (no internet permission, so it can't send data anywhere) and adds a **"Log a BM" home-screen widget** that is the whole stool log form, so the app never has to open: Bristol type (1–7), pain (0–10), urgency (none/some/urgent/accident), blood (bright red, dark/maroon, black/tarry), other symptoms (mucus, pus, undigested food, greasy, foul smell, straining, incomplete, gas) and color, then **Log ✓**. The entry is timed when you tap Log and the widget confirms it. **More…** opens the full form with your selections filled in (for notes). The widget is about 4×5 cells. Widget entries are held in the app's private files and added to the main log the next time the app opens.
 
 Data lives in the app's private storage, with a second copy in its private files that Android's own device backup includes. Backups and CSV exports open the system "Save to…" picker (Downloads, Drive, etc.).
@@ -62,7 +64,7 @@ One-time setup:
 1. Repo **Settings → Secrets and variables → Actions → New repository secret**: name `ANDROID_KEYSTORE_PASSWORD`, value a long password you save in your password manager.
 2. Re-run the latest "Android app" workflow (or push to `main`). The first run creates the signing key, encrypts it with that password and commits it as `android/keystore.p12.enc`. Every later build uses the same key, so updates install over the old version without losing data. **Don't lose the password:** without it, future updates can't be installed over the existing app.
 
-**Installing:** on the phone open `https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk`, open the downloaded file, and allow your browser to install apps when asked. To move existing entries from the web version: in the web app, Data → Download backup; in the Android app, Data → Restore / merge from backup.
+**Installing and updating:** see **[ANDROID.md](ANDROID.md)** for step-by-step instructions: download link, the phone settings to allow the install, adding the widget, moving entries from the web version, updating, and troubleshooting.
 
 ## How trigger analysis works
 
