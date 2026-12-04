@@ -149,9 +149,26 @@
     return { version: 1, entries: [], settings: { ...DEFAULT_WINDOW }, learnedTags: {} };
   }
 
+  // In the Android app, the native side keeps a mirror of the store in the
+  // app's private files (included in Android's own backups).
+  const NATIVE = window.GutLogAndroid || null;
+
+  function parseStore(raw) {
+    try {
+      const data = raw ? JSON.parse(raw) : null;
+      return data && Array.isArray(data.entries) ? data : null;
+    } catch (e) { return null; }
+  }
+
   function loadStore() {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      let raw = localStorage.getItem(STORE_KEY);
+      if (NATIVE) {
+        // Use whichever copy was saved most recently.
+        const mirror = NATIVE.restore();
+        const a = parseStore(raw), b = parseStore(mirror);
+        if (b && (!a || (b.savedAt || 0) > (a.savedAt || 0))) raw = mirror;
+      }
       if (!raw) return emptyStore();
       const data = JSON.parse(raw);
       if (!data || !Array.isArray(data.entries)) return emptyStore();
@@ -166,8 +183,12 @@
 
   function saveStore() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
-      return true;
+      store.savedAt = Date.now();
+      const json = JSON.stringify(store);
+      let ok = false;
+      try { localStorage.setItem(STORE_KEY, json); ok = true; } catch (e) { if (!NATIVE) throw e; }
+      if (NATIVE) { NATIVE.persist(json); ok = true; }
+      return ok;
     } catch (e) {
       console.error(e);
       toast('Could not save — storage may be full or blocked.');
@@ -377,6 +398,13 @@
     }
     if (!saveStore()) return false;
     const wasEditing = !!f.elements.id.value;
+    if (quickMode && f.dataset.type === 'bm') {
+      endQuickMode();
+      resetForm('bm');
+      updateHeader();
+      if (NATIVE) NATIVE.quickDone(`Saved type ${data.bristol} at ${fmtTime(new Date(data.ts))}`);
+      return true;
+    }
     toast(wasEditing ? 'Changes saved' : msg);
     resetForm(f.dataset.type);
     updateHeader();
@@ -1509,6 +1537,7 @@
   }
 
   function download(filename, text, type) {
+    if (NATIVE) { NATIVE.saveFile(filename, type, text); return; }
     const blob = new Blob([text], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1616,6 +1645,42 @@
     $('#header-sub').textContent = `Today: ${plural(bms, 'BM')} · ${plural(meals, 'meal')}`;
   }
 
+  // ---------- Widget quick log (Android) ----------
+  //
+  // Tapping a Bristol type on the home-screen widget opens the app here with
+  // the type and the exact time of the tap. After Save (or Cancel) the app
+  // goes back to the home screen.
+
+  let quickMode = false;
+
+  function quickLog(bristol, ts) {
+    const n = Number(bristol);
+    const when = new Date(Number(ts) || Date.now());
+    if (!(n >= 1 && n <= 7)) return;
+    resetForm('bm');
+    setLogType('bm');
+    showView('log');
+    $('#f-when').value = toLocalInput(when);
+    setRadio(form, 'bristol', n);
+    updateBristolHint();
+    updateBeforeFood();
+    quickMode = true;
+    const banner = $('#quick-banner');
+    banner.innerHTML = `<b>Type ${n} at ${esc(fmtTime(when))}</b> — add any symptoms, then Save.`;
+    banner.classList.remove('hidden');
+    $('.btn-cancel', form).classList.remove('hidden');
+    $('#f-pain').closest('.field').scrollIntoView({ block: 'start' });
+  }
+
+  function endQuickMode() {
+    if (!quickMode) return;
+    quickMode = false;
+    $('#quick-banner').classList.add('hidden');
+    if (!form.elements.id.value) $('.btn-cancel', form).classList.add('hidden');
+  }
+
+  window.GutLog = { quickLog };
+
   // ---------- Init ----------
 
   function init() {
@@ -1644,6 +1709,11 @@
     }));
     $$('.btn-cancel').forEach(b => b.addEventListener('click', () => {
       resetForm(b.closest('form').dataset.type);
+      if (quickMode) {
+        endQuickMode();
+        if (NATIVE) NATIVE.quickDone('');
+        return;
+      }
       showView('history');
     }));
     $$('.btn-delete').forEach(b => b.addEventListener('click', onDelete));
@@ -1653,6 +1723,7 @@
     });
 
     $$('.tab').forEach(t => t.addEventListener('click', () => {
+      endQuickMode();
       if (t.dataset.view === 'log') Object.keys(forms).forEach(type => { if (forms[type].elements.id.value && type !== 'day') resetForm(type); });
       showView(t.dataset.view);
     }));
@@ -1695,7 +1766,9 @@
     // Ask the browser not to evict our data under storage pressure.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (NATIVE) {
+      document.documentElement.classList.add('native');
+    } else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed', err));
     }
   }

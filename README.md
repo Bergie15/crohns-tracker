@@ -50,6 +50,20 @@ manifest.webmanifest  Install metadata
 icons/                App icons
 ```
 
+## Android app & widget
+
+The `android/` folder wraps the same web app in a small native Android app (no internet permission, so it can't send data anywhere) and adds a **"Log a BM" home-screen widget**: tap a Bristol type (1–7) and the app opens with that type and the exact time of the tap filled in, ready for pain, urgency and symptoms. Save (or Cancel) returns to the home screen.
+
+Data lives in the app's private storage, with a second copy in its private files that Android's own device backup includes. Backups and CSV exports open the system "Save to…" picker (Downloads, Drive, etc.).
+
+**Building:** GitHub Actions (`.github/workflows/android.yml`) compiles the app on every push. On `main` it also signs it and publishes `gut-log.apk` to the **android-latest** release.
+
+One-time setup:
+1. Repo **Settings → Secrets and variables → Actions → New repository secret**: name `ANDROID_KEYSTORE_PASSWORD`, value a long password you save in your password manager.
+2. Re-run the latest "Android app" workflow (or push to `main`). The first run creates the signing key, encrypts it with that password and commits it as `android/keystore.p12.enc`. Every later build uses the same key, so updates install over the old version without losing data. **Don't lose the password:** without it, future updates can't be installed over the existing app.
+
+**Installing:** on the phone open `https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk`, open the downloaded file, and allow your browser to install apps when asked. To move existing entries from the web version: in the web app, Data → Download backup; in the Android app, Data → Restore / merge from backup.
+
 ## How trigger analysis works
 
 - **Reaction window:** a bowel movement counts as "after" a food if it happened **2–24 hours** after eating it (adjustable on the Data tab). Food-related symptoms such as diarrhea from fermentation typically show up 2–8 hours after eating and FODMAP-type reactions 4–24 hours after, while symptoms in the first hour are usually the gastrocolic reflex moving *earlier* food along. Whole-gut transit (food appearing in stool) is longer, about 24–72 hours.

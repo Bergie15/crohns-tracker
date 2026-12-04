@@ -343,3 +343,6 @@ svg.stool .water { opacity: .75; }
 .window-row { align-items: center; flex-wrap: wrap; gap: 10px; }
 .window-row label { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
 .window-row .num-input { margin-top: 0; width: 72px; }
+
+/* Widget quick log (Android app) */
+.quick-banner { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: .9rem; }

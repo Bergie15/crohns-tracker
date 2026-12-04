@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gut Log</string>
+    <string name="widget_name">Log a BM</string>
+    <string name="widget_title">Log a BM</string>
+    <string name="widget_desc">Tap a Bristol type to log a bowel movement at the current time.</string>
+    <string name="widget_hint">Tap your type — the time is recorded</string>
+    <string name="widget_none_today">None today</string>
+    <plurals name="widget_today">
+        <item quantity="one">%1$d today · last %2$s</item>
+        <item quantity="other">%1$d today · last %2$s</item>
+    </plurals>
+    <string name="type_1">Type 1: Hard lumps</string>
+    <string name="type_2">Type 2: Lumpy sausage</string>
+    <string name="type_3">Type 3: Cracked sausage</string>
+    <string name="type_4">Type 4: Smooth snake</string>
+    <string name="type_5">Type 5: Soft blobs</string>
+    <string name="type_6">Type 6: Mushy</string>
+    <string name="type_7">Type 7: Watery</string>
+</resources>

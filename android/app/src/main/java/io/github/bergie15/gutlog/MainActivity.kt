@@ -1,0 +1,176 @@
+package io.github.bergie15.gutlog
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.webkit.WebViewAssetLoader
+
+/**
+ * Hosts the Gut Log web app (bundled in assets) in a WebView. Everything is
+ * served locally through WebViewAssetLoader; the app has no network access.
+ */
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+    private var pageLoaded = false
+    private var pendingQuick: Pair<Int, Long>? = null
+
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingSave: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        web = WebView(this)
+        setContentView(web)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            setSupportZoom(false)
+        }
+        web.addJavascriptInterface(Bridge(this), "GutLogAndroid")
+
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.host == HOST) return false
+                // Any outside link opens in the phone's browser instead.
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                } catch (_: ActivityNotFoundException) {
+                }
+                return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                pageLoaded = true
+                runPendingQuick()
+            }
+        }
+
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
+                val pick = Intent(Intent.ACTION_GET_CONTENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                return try {
+                    startActivityForResult(pick, REQ_OPEN)
+                    true
+                } catch (_: ActivityNotFoundException) {
+                    fileCallback = null
+                    false
+                }
+            }
+        }
+
+        // A recreated activity (e.g. dark mode switch) must not re-log.
+        if (savedInstanceState == null) handleIntent(intent)
+        web.loadUrl("https://$HOST/assets/index.html")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.action != ACTION_QUICK_LOG) return
+        val bristol = intent.getIntExtra(EXTRA_BRISTOL, 0)
+        if (bristol !in 1..7) return
+        // The time of the tap is the time of the bowel movement.
+        pendingQuick = bristol to System.currentTimeMillis()
+        setIntent(Intent(this, MainActivity::class.java))
+        if (pageLoaded) runPendingQuick()
+    }
+
+    private fun runPendingQuick() {
+        val (bristol, ts) = pendingQuick ?: return
+        pendingQuick = null
+        web.evaluateJavascript("window.GutLog && GutLog.quickLog($bristol, $ts)", null)
+    }
+
+    /** Called from JS: let the user choose where to save an export. */
+    fun saveFile(name: String, mime: String, content: String) {
+        pendingSave = content
+        val create = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(mime.ifBlank { "application/octet-stream" })
+            .putExtra(Intent.EXTRA_TITLE, name)
+        try {
+            startActivityForResult(create, REQ_SAVE)
+        } catch (_: ActivityNotFoundException) {
+            pendingSave = null
+            Toast.makeText(this, "No app available to save files", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Called from JS after a widget quick log: back to the home screen. */
+    fun quickDone(message: String) {
+        if (message.isNotBlank()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        moveTaskToBack(true)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_OPEN -> {
+                val uri = if (resultCode == RESULT_OK) data?.data else null
+                fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
+                fileCallback = null
+            }
+            REQ_SAVE -> {
+                val content = pendingSave
+                pendingSave = null
+                val uri = data?.data
+                if (resultCode != RESULT_OK || uri == null || content == null) return
+                try {
+                    contentResolver.openOutputStream(uri, "wt")!!.use { it.write(content.toByteArray()) }
+                    Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Couldn't save the file", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        web.destroy()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val HOST = "appassets.androidplatform.net"
+        const val ACTION_QUICK_LOG = "io.github.bergie15.gutlog.QUICK_LOG"
+        const val EXTRA_BRISTOL = "bristol"
+        private const val REQ_OPEN = 1
+        private const val REQ_SAVE = 2
+    }
+}
