@@ -346,3 +346,4 @@ svg.stool .water { opacity: .75; }
 
 /* Widget quick log (Android app) */
 .quick-banner { margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: .9rem; }
+.native .web-only { display: none; }
