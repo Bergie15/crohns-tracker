@@ -1654,7 +1654,7 @@
   let quickMode = false;
 
   // From the widget's "More…" button: carries over whatever was selected.
-  function quickLog(bristol, ts, pain, urgency, abnormalities) {
+  function quickLog(bristol, ts, pain, urgency, abnormalities, color) {
     const n = Number(bristol);
     const when = new Date(Number(ts) || Date.now());
     resetForm('bm');
@@ -1668,6 +1668,7 @@
       const cb = form.querySelector(`input[name="abn"][value="${a}"]`);
       if (cb) cb.checked = true;
     });
+    if (COLOR_BY_ID[color]) setRadio(form, 'color', color);
     updatePainOut();
     updateBristolHint();
     updateBeforeFood();

@@ -3,17 +3,12 @@
     <string name="app_name">Gut Log</string>
     <string name="widget_name">Log a BM</string>
     <string name="widget_title">Log a BM</string>
-    <string name="widget_desc">Log a bowel movement right from the home screen: Bristol type, pain and symptoms, timed when you tap Log.</string>
+    <string name="widget_desc">Log a bowel movement from the home screen: Bristol type, pain, urgency, blood, other symptoms and color, timed when you tap Log.</string>
     <string name="widget_pick_type">Pick a type</string>
     <string name="widget_clear">Clear</string>
     <string name="widget_more">More…</string>
     <string name="widget_log">Log ✓</string>
     <string name="widget_logged">✓ Logged type %1$d at %2$s</string>
-    <string name="widget_none_today">None today</string>
-    <plurals name="widget_today">
-        <item quantity="one">%1$d today · last %2$s</item>
-        <item quantity="other">%1$d today · last %2$s</item>
-    </plurals>
     <string name="type_1">Type 1: Hard lumps</string>
     <string name="type_2">Type 2: Lumpy sausage</string>
     <string name="type_3">Type 3: Cracked sausage</string>
@@ -31,4 +26,12 @@
         <item>Mushy</item>
         <item>Watery</item>
     </string-array>
+    <string name="color_brown">Color: Brown</string>
+    <string name="color_light_brown">Color: Light brown</string>
+    <string name="color_dark_brown">Color: Dark brown</string>
+    <string name="color_yellow">Color: Yellow</string>
+    <string name="color_green">Color: Green</string>
+    <string name="color_red">Color: Red</string>
+    <string name="color_black">Color: Black</string>
+    <string name="color_pale">Color: Pale / clay</string>
 </resources>

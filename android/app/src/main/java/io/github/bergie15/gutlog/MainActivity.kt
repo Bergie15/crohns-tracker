@@ -22,7 +22,9 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private var pageLoaded = false
-    private data class QuickLog(val bristol: Int, val ts: Long, val pain: Int, val urgency: Int, val abnormalities: String)
+    private data class QuickLog(
+        val bristol: Int, val ts: Long, val pain: Int, val urgency: Int, val abnormalities: String, val color: String
+    )
     private var pendingQuick: QuickLog? = null
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -109,7 +111,8 @@ class MainActivity : Activity() {
             System.currentTimeMillis(),
             intent.getIntExtra(EXTRA_PAIN, 0),
             intent.getIntExtra(EXTRA_URGENCY, 0),
-            intent.getStringExtra(EXTRA_ABN) ?: ""
+            intent.getStringExtra(EXTRA_ABN) ?: "",
+            intent.getStringExtra(EXTRA_COLOR) ?: ""
         )
         setIntent(Intent(this, MainActivity::class.java))
         if (pageLoaded) runPendingQuick()
@@ -119,8 +122,9 @@ class MainActivity : Activity() {
         val q = pendingQuick ?: return
         pendingQuick = null
         val abn = q.abnormalities.replace(Regex("[^a-z_,]"), "")
+        val color = q.color.replace(Regex("[^a-z_]"), "")
         web.evaluateJavascript(
-            "window.GutLog && GutLog.quickLog(${q.bristol}, ${q.ts}, ${q.pain}, ${q.urgency}, '$abn')", null
+            "window.GutLog && GutLog.quickLog(${q.bristol}, ${q.ts}, ${q.pain}, ${q.urgency}, '$abn', '$color')", null
         )
     }
 
@@ -186,6 +190,7 @@ class MainActivity : Activity() {
         const val EXTRA_PAIN = "pain"
         const val EXTRA_URGENCY = "urgency"
         const val EXTRA_ABN = "abnormalities"
+        const val EXTRA_COLOR = "color"
         private const val REQ_OPEN = 1
         private const val REQ_SAVE = 2
     }

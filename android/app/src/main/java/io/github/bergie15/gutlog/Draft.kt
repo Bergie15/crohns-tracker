@@ -12,26 +12,22 @@ import java.util.UUID
 class Draft(
     var type: Int = 0,
     var pain: Int = 0,
-    var flags: Int = 0,
-    var message: String = "",
-    var messageAt: Long = 0
+    var urgency: Int = 0,
+    var abn: Int = 0,          // bit i = ABNORMALITIES[i]
+    var color: Int = -1,       // index into COLORS, -1 = none
+    var message: String = ""
 ) {
     fun reset() {
         type = 0
         pain = 0
-        flags = 0
+        urgency = 0
+        abn = 0
+        color = -1
     }
 
-    fun urgency(): Int = when {
-        flags and BristolWidget.FLAG_ACCIDENT != 0 -> 3
-        flags and BristolWidget.FLAG_URGENT != 0 -> 2
-        else -> 0
-    }
+    fun abnormalities(): List<String> = ABNORMALITIES.filterIndexed { i, _ -> abn and (1 shl i) != 0 }
 
-    fun abnormalities(): List<String> = buildList {
-        if (flags and BristolWidget.FLAG_BLOOD != 0) add("blood_bright")
-        if (flags and BristolWidget.FLAG_MUCUS != 0) add("mucus")
-    }
+    fun colorId(): String? = COLORS.getOrNull(color)
 
     /** An entry in the same shape the web app stores. */
     fun toEntry(millis: Long): JSONObject {
@@ -44,9 +40,9 @@ class Draft(
             .put("ts", iso)
             .put("bristol", type)
             .put("pain", pain)
-            .put("urgency", urgency())
+            .put("urgency", urgency)
             .put("abnormalities", JSONArray(abnormalities()))
-            .put("color", JSONObject.NULL)
+            .put("color", colorId() ?: JSONObject.NULL)
             .put("notes", "")
             .put("source", "widget")
             .put("createdAt", iso)
@@ -54,28 +50,35 @@ class Draft(
     }
 
     companion object {
+        // Same ids, in the same order, as the web app's ABNORMALITIES and COLORS.
+        val ABNORMALITIES = listOf(
+            "blood_bright", "blood_dark", "black_tarry", "mucus", "pus",
+            "undigested", "greasy", "foul", "straining", "incomplete", "gas"
+        )
+        val COLORS = listOf("brown", "light_brown", "dark_brown", "yellow", "green", "red", "black", "pale")
+
         private const val PREFS = "widget_drafts"
 
         fun load(context: Context, id: Int): Draft {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return Draft(
-                p.getInt("type_$id", 0), p.getInt("pain_$id", 0), p.getInt("flags_$id", 0),
-                p.getString("msg_$id", "") ?: "", p.getLong("msgAt_$id", 0)
+                p.getInt("type_$id", 0), p.getInt("pain_$id", 0), p.getInt("urg_$id", 0),
+                p.getInt("abn_$id", 0), p.getInt("color_$id", -1), p.getString("msg_$id", "") ?: ""
             )
         }
 
         fun save(context: Context, id: Int, d: Draft) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putInt("type_$id", d.type).putInt("pain_$id", d.pain).putInt("flags_$id", d.flags)
-                .putString("msg_$id", d.message).putLong("msgAt_$id", d.messageAt)
+                .putInt("type_$id", d.type).putInt("pain_$id", d.pain).putInt("urg_$id", d.urgency)
+                .putInt("abn_$id", d.abn).putInt("color_$id", d.color).putString("msg_$id", d.message)
                 .apply()
         }
 
         fun clear(context: Context, id: Int) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("type_$id").remove("pain_$id").remove("flags_$id")
-                .remove("msg_$id").remove("msgAt_$id")
-                .apply()
+            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val e = p.edit()
+            listOf("type", "pain", "urg", "abn", "color", "msg").forEach { e.remove("${it}_$id") }
+            e.apply()
         }
     }
 }

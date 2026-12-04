@@ -4,9 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * App-private files, included in Android's automatic backup:
@@ -63,32 +60,5 @@ object Store {
             if (e.optString("id") !in done) keep.put(e)
         }
         writeAtomic(context, PENDING, keep.toString())
-    }
-
-    // --- Summary for the widget ---
-
-    data class Today(val count: Int, val lastMillis: Long?)
-
-    fun today(context: Context): Today = synchronized(lock) {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
-        val seen = HashSet<String>()
-        var count = 0
-        var last: Long? = null
-        fun scan(arr: JSONArray?) {
-            if (arr == null) return
-            for (i in 0 until arr.length()) {
-                val e = arr.optJSONObject(i) ?: continue
-                if (e.optString("type") != "bm" || !seen.add(e.optString("id"))) continue
-                val t = try { Instant.parse(e.optString("ts")) } catch (_: Exception) { continue }
-                if (t.atZone(zone).toLocalDate() == today) {
-                    count++
-                    if (last == null || t.toEpochMilli() > last!!) last = t.toEpochMilli()
-                }
-            }
-        }
-        try { scan(JSONObject(readFile(context, FILE) ?: "{}").optJSONArray("entries")) } catch (_: Exception) {}
-        scan(pendingArray(context))
-        Today(count, last)
     }
 }
