@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:text="@string/widget_title"
             android:textColor="@color/widget_text"
-            android:textSize="14sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/status"
@@ -34,12 +34,14 @@
             android:paddingStart="8dp"
             android:text="@string/widget_pick_type"
             android:textColor="@color/widget_text2"
-            android:textSize="12sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="46dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.8"
+        android:minHeight="46dp"
         android:layout_marginTop="0dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -61,9 +63,11 @@
                 android:contentDescription="@string/type_1">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_1" />
@@ -72,8 +76,9 @@
                     android:layout_height="wrap_content"
                     android:text="1"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b2"
@@ -88,9 +93,11 @@
                 android:contentDescription="@string/type_2">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_2" />
@@ -99,8 +106,9 @@
                     android:layout_height="wrap_content"
                     android:text="2"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b3"
@@ -115,9 +123,11 @@
                 android:contentDescription="@string/type_3">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_3" />
@@ -126,8 +136,9 @@
                     android:layout_height="wrap_content"
                     android:text="3"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b4"
@@ -142,9 +153,11 @@
                 android:contentDescription="@string/type_4">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_4" />
@@ -153,8 +166,9 @@
                     android:layout_height="wrap_content"
                     android:text="4"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b5"
@@ -169,9 +183,11 @@
                 android:contentDescription="@string/type_5">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_5" />
@@ -180,8 +196,9 @@
                     android:layout_height="wrap_content"
                     android:text="5"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b6"
@@ -196,9 +213,11 @@
                 android:contentDescription="@string/type_6">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_6" />
@@ -207,8 +226,9 @@
                     android:layout_height="wrap_content"
                     android:text="6"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/b7"
@@ -223,9 +243,11 @@
                 android:contentDescription="@string/type_7">
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="14dp"
-                    android:layout_marginStart="3dp"
-                    android:layout_marginEnd="3dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
                     android:importantForAccessibility="no"
                     android:scaleType="fitCenter"
                     android:src="@drawable/bristol_7" />
@@ -234,15 +256,18 @@
                     android:layout_height="wrap_content"
                     android:text="7"
                     android:textColor="@color/widget_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="32dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -251,7 +276,7 @@
             android:layout_height="wrap_content"
             android:text="Pain"
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -269,7 +294,15 @@
                 android:maxLines="1"
                 android:text="0"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p1"
                 android:layout_width="0dp"
@@ -282,7 +315,15 @@
                 android:maxLines="1"
                 android:text="1"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p2"
                 android:layout_width="0dp"
@@ -295,7 +336,15 @@
                 android:maxLines="1"
                 android:text="2"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p3"
                 android:layout_width="0dp"
@@ -308,7 +357,15 @@
                 android:maxLines="1"
                 android:text="3"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p4"
                 android:layout_width="0dp"
@@ -321,7 +378,15 @@
                 android:maxLines="1"
                 android:text="4"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p5"
                 android:layout_width="0dp"
@@ -334,7 +399,15 @@
                 android:maxLines="1"
                 android:text="5"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p6"
                 android:layout_width="0dp"
@@ -347,7 +420,15 @@
                 android:maxLines="1"
                 android:text="6"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p7"
                 android:layout_width="0dp"
@@ -360,7 +441,15 @@
                 android:maxLines="1"
                 android:text="7"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p8"
                 android:layout_width="0dp"
@@ -373,7 +462,15 @@
                 android:maxLines="1"
                 android:text="8"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p9"
                 android:layout_width="0dp"
@@ -386,7 +483,15 @@
                 android:maxLines="1"
                 android:text="9"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/p10"
                 android:layout_width="0dp"
@@ -399,13 +504,23 @@
                 android:maxLines="1"
                 android:text="10"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="32dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -414,7 +529,7 @@
             android:layout_height="wrap_content"
             android:text="Urgency"
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -432,7 +547,15 @@
                 android:maxLines="1"
                 android:text="None"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/u1"
                 android:layout_width="0dp"
@@ -445,7 +568,15 @@
                 android:maxLines="1"
                 android:text="Some"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/u2"
                 android:layout_width="0dp"
@@ -458,7 +589,15 @@
                 android:maxLines="1"
                 android:text="Urgent"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/u3"
                 android:layout_width="0dp"
@@ -471,13 +610,23 @@
                 android:maxLines="1"
                 android:text="Accident"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="32dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -486,7 +635,7 @@
             android:layout_height="wrap_content"
             android:text="Blood"
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -504,7 +653,15 @@
                 android:maxLines="1"
                 android:text="Bright red"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_blood_dark"
                 android:layout_width="0dp"
@@ -517,7 +674,15 @@
                 android:maxLines="1"
                 android:text="Dark/maroon"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_black_tarry"
                 android:layout_width="0dp"
@@ -530,13 +695,23 @@
                 android:maxLines="1"
                 android:text="Black/tarry"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="32dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -545,7 +720,7 @@
             android:layout_height="wrap_content"
             android:text="Other"
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -563,7 +738,15 @@
                 android:maxLines="1"
                 android:text="Mucus"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_pus"
                 android:layout_width="0dp"
@@ -576,7 +759,15 @@
                 android:maxLines="1"
                 android:text="Pus"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_undigested"
                 android:layout_width="0dp"
@@ -589,7 +780,15 @@
                 android:maxLines="1"
                 android:text="Undigested"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_greasy"
                 android:layout_width="0dp"
@@ -602,13 +801,23 @@
                 android:maxLines="1"
                 android:text="Greasy"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="32dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -617,7 +826,7 @@
             android:layout_height="wrap_content"
             android:text=""
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -635,7 +844,15 @@
                 android:maxLines="1"
                 android:text="Foul smell"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_straining"
                 android:layout_width="0dp"
@@ -648,7 +865,15 @@
                 android:maxLines="1"
                 android:text="Straining"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_incomplete"
                 android:layout_width="0dp"
@@ -661,7 +886,15 @@
                 android:maxLines="1"
                 android:text="Incomplete"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
             <TextView
                 android:id="@+id/a_gas"
                 android:layout_width="0dp"
@@ -674,13 +907,23 @@
                 android:maxLines="1"
                 android:text="Gas"
                 android:textColor="@color/widget_text"
-                android:textSize="12sp" />
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="30dp"
         android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -689,7 +932,7 @@
             android:layout_height="wrap_content"
             android:text="Color"
             android:textColor="@color/widget_text2"
-            android:textSize="11sp" />
+            android:textSize="13sp" />
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -701,8 +944,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_brown"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_brown"
                     android:src="@drawable/dot_brown" />
@@ -713,8 +956,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_light_brown"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_light_brown"
                     android:src="@drawable/dot_light_brown" />
@@ -725,8 +968,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_dark_brown"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_dark_brown"
                     android:src="@drawable/dot_dark_brown" />
@@ -737,8 +980,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_yellow"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_yellow"
                     android:src="@drawable/dot_yellow" />
@@ -749,8 +992,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_green"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_green"
                     android:src="@drawable/dot_green" />
@@ -761,8 +1004,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_red"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_red"
                     android:src="@drawable/dot_red" />
@@ -773,8 +1016,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_black"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_black"
                     android:src="@drawable/dot_black" />
@@ -785,8 +1028,8 @@
                 android:layout_weight="1">
                 <ImageView
                     android:id="@+id/c_pale"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/color_pale"
                     android:src="@drawable/dot_pale" />
@@ -794,15 +1037,11 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Spacer. Widgets only allow certain view types, so not a plain View. -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.3"
+        android:minHeight="42dp"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
         <TextView
@@ -815,7 +1054,7 @@
             android:gravity="center"
             android:text="@string/widget_clear"
             android:textColor="@color/widget_text"
-            android:textSize="13sp" />
+            android:textSize="17sp" />
         <TextView
             android:id="@+id/more"
             android:layout_width="0dp"
@@ -826,7 +1065,7 @@
             android:gravity="center"
             android:text="@string/widget_more"
             android:textColor="@color/widget_text"
-            android:textSize="13sp" />
+            android:textSize="17sp" />
         <TextView
             android:id="@+id/logOff"
             android:layout_width="0dp"
@@ -836,7 +1075,7 @@
             android:gravity="center"
             android:text="@string/widget_log"
             android:textColor="@color/widget_text2"
-            android:textSize="14sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
         <TextView
             android:id="@+id/log"
@@ -847,7 +1086,7 @@
             android:gravity="center"
             android:text="@string/widget_log"
             android:textColor="#FFFFFF"
-            android:textSize="14sp"
+            android:textSize="18sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
