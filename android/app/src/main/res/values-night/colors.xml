@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_bg">#111110</color>
+    <!-- Matches the web app's dark theme (css/styles.css). -->
+    <color name="app_bg">#0D1513</color>
+    <color name="status_bar">#10241F</color>
+    <color name="nav_bar">#16201E</color>
     <color name="stool">#B07A4C</color>
-    <color name="widget_bg">#1A1A19</color>
-    <color name="widget_btn">#2B2B28</color>
-    <color name="widget_text">#FFFFFF</color>
-    <color name="widget_text2">#C3C2B7</color>
-    <color name="widget_accent">#3987E5</color>
-    <color name="widget_sel">#1D2D43</color>
-    <color name="widget_danger">#E66767</color>
-    <color name="widget_flag">#3A1F1F</color>
+    <color name="widget_bg">#16201E</color>
+    <color name="widget_bg_top">#16201E</color>
+    <color name="widget_btn">#1F2B28</color>
+    <color name="widget_text">#EEF5F3</color>
+    <color name="widget_text2">#8D9D99</color>
+    <color name="widget_status">#34C7AD</color>
+    <color name="widget_accent">#34C7AD</color>
+    <color name="widget_sel">#123A33</color>
+    <color name="widget_danger">#F07A7A</color>
+    <color name="widget_flag">#3A1C1C</color>
+    <color name="widget_log_text">#04231E</color>
 </resources>

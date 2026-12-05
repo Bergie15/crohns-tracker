@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_bg">#2A78D6</color>
-    <color name="app_bg">#F4F3EF</color>
+    <!-- Matches the web app's light theme (css/styles.css). -->
+    <color name="ic_launcher_bg">#0B8574</color>
+    <color name="app_bg">#F2F7F5</color>
+    <color name="status_bar">#DFF4EC</color>
+    <color name="nav_bar">#FFFFFF</color>
     <color name="stool">#7A4A24</color>
-    <color name="widget_bg">#FCFCFB</color>
-    <color name="widget_btn">#EEEDE8</color>
-    <color name="widget_text">#0B0B0B</color>
-    <color name="widget_text2">#52514E</color>
-    <color name="widget_accent">#2A78D6</color>
-    <color name="widget_sel">#E3EEFB</color>
-    <color name="widget_danger">#C4302F</color>
-    <color name="widget_flag">#FBE9E9</color>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_bg_top">#E6F6F0</color>
+    <color name="widget_btn">#EEF4F2</color>
+    <color name="widget_text">#102A3A</color>
+    <color name="widget_text2">#6F818B</color>
+    <color name="widget_status">#0B8574</color>
+    <color name="widget_accent">#0B8574</color>
+    <color name="widget_sel">#DCF3EC</color>
+    <color name="widget_danger">#C93434</color>
+    <color name="widget_flag">#FDEAEA</color>
+    <color name="widget_log_text">#FFFFFF</color>
 </resources>

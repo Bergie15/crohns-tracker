@@ -5,7 +5,7 @@ Gut Log runs as a regular Android app with a **"Log a BM" home-screen widget**. 
 **Download link (always the newest version):**
 https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk
 
-You can also find it on the [Releases page](https://github.com/Bergie15/crohns-tracker/releases/tag/android-latest), or tap **Download for Android** on the web app's **Data** tab.
+You can also find it on the [Releases page](https://github.com/Bergie15/crohns-tracker/releases/tag/android-latest), or tap **Download for Android** on the web app's **Settings** tab.
 
 ---
 
@@ -26,8 +26,8 @@ You can turn the "unknown apps" and Auto Blocker settings back off afterwards. Y
 
 The app keeps its own private copy of your log, so bring existing entries over once:
 
-1. In the **web version**: **Data → Download backup (JSON)**.
-2. In the **app**: **Data → Restore / merge from backup**, then pick that file.
+1. In the **web version**: **Settings → Download backup (JSON)**.
+2. In the **app**: **Settings → Restore / merge from backup**, then pick that file.
 
 Restoring merges, so it never deletes anything already in the app.
 
@@ -37,7 +37,7 @@ Restoring merges, so it never deletes anything already in the app.
 2. Find **Gut Log** and drag **"Log a BM"** onto the screen.
 3. Long-press the widget to resize it. It's designed for about 4×5 cells and fills whatever height you give it.
 
-**Using it:** tap a Bristol type (1–7), then pain, urgency, blood, any other symptoms and color, then **Log ✓**. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
+**Using it:** tap a Bristol type (1–7), then pain, urgency, blood (bright red, dark/maroon, black/tarry), any other symptoms and color, then **Log ✓**. It follows your phone's light or dark mode. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
 - **Clear** resets your selections.
 - **More…** opens the full form in the app with your selections filled in, for adding notes.
 - Widget entries are stored on the phone right away and appear in History, Insights and Triggers the next time you open the app.
@@ -62,7 +62,7 @@ If the widget looks wrong after an update, remove it (long-press → **Remove**)
 
 - Everything stays on your phone. The app has **no internet permission**, so it can't send anything anywhere.
 - The app keeps a second copy in its private files, which Android's own phone backup (Google or Samsung Cloud) includes.
-- For a copy you control: **Data → Download backup (JSON)** opens a "Save to…" picker, so you can save it to Downloads or Google Drive. **Download spreadsheet (CSV)** is handy for your doctor.
+- For a copy you control: **Settings → Download backup (JSON)** opens a "Save to…" picker, so you can save it to Downloads or Google Drive. **Download spreadsheet (CSV)** is handy for your doctor.
 
 ---
 
@@ -70,11 +70,11 @@ If the widget looks wrong after an update, remove it (long-press → **Remove**)
 
 | Problem | Fix |
 |---|---|
-| **"App not installed"** or "conflicts with an existing package" when updating | The download may be incomplete: delete it and download again. **Don't uninstall the app to get around this**, because that deletes your data. Back up first (Data → Download backup) if you ever must. |
+| **"App not installed"** or "conflicts with an existing package" when updating | The download may be incomplete: delete it and download again. **Don't uninstall the app to get around this**, because that deletes your data. Back up first (Settings → Download backup) if you ever must. |
 | Install button greyed out / "blocked" | Check **Install unknown apps** for your browser, and **Auto Blocker** on Samsung (see First install). |
 | Widget says **"Can't load widget"** or looks outdated | Remove the widget and add it again. If it persists, install the latest version. |
 | Widget entries aren't in History | Open the app; they're added when it opens. |
-| Lost entries after moving to a new phone | Restore from your latest backup file: **Data → Restore / merge from backup**. |
+| Lost entries after moving to a new phone | Restore from your latest backup file: **Settings → Restore / merge from backup**. |
 
 ---
 
