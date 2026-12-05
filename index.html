@@ -35,6 +35,7 @@
           <button type="button" role="menuitem" data-add="meal">Food</button>
           <button type="button" role="menuitem" data-add="drink">Drink</button>
           <button type="button" role="menuitem" data-add="day">Daily check-in</button>
+          <button type="button" role="menuitem" data-add="infusion">Infusion</button>
         </div>
       </div>
       <div class="date-strip" id="date-strip" role="tablist" aria-label="Choose a day"></div>
@@ -51,6 +52,7 @@
         <label><input type="radio" name="logtype" value="meal"><span>Food</span></label>
         <label><input type="radio" name="logtype" value="drink"><span>Drink</span></label>
         <label><input type="radio" name="logtype" value="day"><span>Check-in</span></label>
+        <label><input type="radio" name="logtype" value="infusion"><span>Infusion</span></label>
       </div>
       <h2 id="log-title" class="view-title">Log a bowel movement</h2>
 
@@ -197,6 +199,59 @@
         </div>
       </form>
 
+      <!-- Infusion -->
+      <form id="infusion-form" class="log-form hidden" data-type="infusion" novalidate>
+        <input type="hidden" name="id">
+
+        <div class="field">
+          <label for="f-inf-when" class="label">When</label>
+          <div class="row">
+            <input id="f-inf-when" type="datetime-local" required>
+            <button type="button" class="btn btn-ghost btn-now" data-for="f-inf-when">Now</button>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Medication</legend>
+          <div class="chips" id="inf-med-group"></div>
+          <input id="f-inf-other" type="text" class="hidden" placeholder="Medication name" aria-label="Other medication name" style="margin-top:8px">
+        </fieldset>
+
+        <div class="field two-col">
+          <div>
+            <label for="f-inf-dose" class="label">Dose <span class="opt">optional</span></label>
+            <input id="f-inf-dose" type="text" placeholder="e.g. 300 mg, 5 mg/kg">
+          </div>
+          <div>
+            <label for="f-inf-where" class="label">Where <span class="opt">optional</span></label>
+            <input id="f-inf-where" type="text" placeholder="Infusion center, home…">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-inf-next" class="label">Next infusion due <span class="opt">optional</span></label>
+          <div class="row">
+            <input id="f-inf-next" type="date">
+          </div>
+          <div class="segmented compact" id="inf-interval" style="margin-top:8px">
+            <label><input type="radio" name="infInterval" value="4"><span>+4 weeks</span></label>
+            <label><input type="radio" name="infInterval" value="6"><span>+6 weeks</span></label>
+            <label><input type="radio" name="infInterval" value="8"><span>+8 weeks</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-inf-notes" class="label">Notes <span class="opt">optional</span></label>
+          <textarea id="f-inf-notes" rows="2" placeholder="Reactions, premeds, how you felt…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-save">Save infusion</button>
+          <button type="button" class="btn btn-ghost btn-cancel hidden">Cancel</button>
+          <button type="button" class="btn btn-danger btn-delete hidden">Delete</button>
+        </div>
+      </form>
+
       <!-- Daily check-in -->
       <form id="day-form" class="log-form hidden" data-type="day" novalidate>
         <input type="hidden" name="id">
@@ -248,6 +303,7 @@
         <label><input type="radio" name="hfilter" value="meal"><span>Food</span></label>
         <label><input type="radio" name="hfilter" value="drink"><span>Drinks</span></label>
         <label><input type="radio" name="hfilter" value="day"><span>Check-ins</span></label>
+        <label><input type="radio" name="hfilter" value="infusion"><span>Infusions</span></label>
       </div>
       <div id="history-list"></div>
     </section>

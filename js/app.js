@@ -13,6 +13,8 @@
  *   'drink' { drink (DRINKS id), oz: number, notes }
  *   'day'   { date: 'YYYY-MM-DD', stress (1-5)|null, sleepHours|null,
  *             sleepQuality (1-5)|null, notes }  — one per day, id 'day-YYYY-MM-DD'
+ *   'infusion' { med (INFUSION_MEDS id), medName (for 'other'), dose, location,
+ *             nextDue: 'YYYY-MM-DD'|null, notes }
  */
 (function () {
   'use strict';
@@ -137,10 +139,31 @@
   const STRESS = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
   const SLEEP_Q = ['Terrible', 'Poor', 'OK', 'Good', 'Great'];
 
+  const INFUSION_MEDS = [
+    { id: 'infliximab', label: 'Infliximab (Remicade, Inflectra…)' },
+    { id: 'vedolizumab', label: 'Vedolizumab (Entyvio)' },
+    { id: 'ustekinumab', label: 'Ustekinumab (Stelara)' },
+    { id: 'risankizumab', label: 'Risankizumab (Skyrizi)' },
+    { id: 'mirikizumab', label: 'Mirikizumab (Omvoh)' },
+    { id: 'guselkumab', label: 'Guselkumab (Tremfya)' },
+    { id: 'iron', label: 'Iron infusion' },
+    { id: 'other', label: 'Other' }
+  ];
+  const INF_BY_ID = Object.fromEntries(INFUSION_MEDS.map(m => [m.id, m]));
+  // Short display name, e.g. "Entyvio" or "Infliximab".
+  function infName(e) {
+    if (e.med === 'other') return e.medName || 'Infusion';
+    const m = INF_BY_ID[e.med];
+    if (!m) return 'Infusion';
+    const brand = m.label.match(/\(([^,)…]+)/);
+    return brand ? brand[1] : m.label;
+  }
+
   const ICONS = {
     meal: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg>',
     drink: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.5 16a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3L6 4zM6.7 10h10.6"/></svg>',
-    day: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+    day: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+    infusion: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>'
   };
 
   // ---------- Storage ----------
@@ -328,15 +351,17 @@
     bm: $('#bm-form'),
     meal: $('#meal-form'),
     drink: $('#drink-form'),
-    day: $('#day-form')
+    day: $('#day-form'),
+    infusion: $('#infusion-form')
   };
   const TITLES = {
     bm: ['Log a bowel movement', 'Edit bowel movement'],
     meal: ['Log food', 'Edit food'],
     drink: ['Log a drink', 'Edit drink'],
-    day: ['Daily check-in', 'Edit check-in']
+    day: ['Daily check-in', 'Edit check-in'],
+    infusion: ['Log an infusion', 'Edit infusion']
   };
-  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in' };
+  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion' };
   let logType = 'bm';
   const form = forms.bm;
 
@@ -369,7 +394,7 @@
     f.reset();
     f.elements.id.value = '';
     setEditing(type, false);
-    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay })[type]();
+    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion })[type]();
   }
   const resetAllForms = () => Object.keys(forms).forEach(resetForm);
 
@@ -378,7 +403,7 @@
     if (!forms[type]) return;
     resetForm(type);
     forms[type].elements.id.value = entry.id;
-    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay })[type](entry);
+    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion })[type](entry);
     setEditing(type, true);
     setLogType(type);
   }
@@ -853,7 +878,8 @@
     food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg>',
     drink: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
     mood: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
-    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>'
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    infusion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>'
   };
 
   let selDay = dayKey(new Date());
@@ -972,10 +998,36 @@
         <div class="row-actions"><button type="button" class="chip-btn" data-open="day">${check ? 'Edit check-in' : 'Add sleep hours & notes'}</button></div>
       </div>
 
+      ${infusionCard()}
+
       <div class="card">
         <div class="card-head"><span class="card-icon">${ICON.list}</span><h3>Day log</h3></div>
         ${dayTimeline()}
       </div>`;
+  }
+
+  function infusionCard() {
+    const st = infusionStatus();
+    if (!st) {
+      return `<div class="card">
+        <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusions</h3></div>
+        <p class="muted">Track your infusion dates and when the next one is due.</p>
+        <div class="row-actions"><button type="button" class="chip-btn accent" data-open="infusion">+ Log infusion</button></div>
+      </div>`;
+    }
+    let pill = '';
+    if (st.daysTo != null) {
+      if (st.daysTo < 0) pill = `<span class="inf-due late">Overdue by ${plural(-st.daysTo, 'day')}</span>`;
+      else if (st.daysTo === 0) pill = '<span class="inf-due soon">Due today</span>';
+      else if (st.daysTo <= 7) pill = `<span class="inf-due soon">In ${plural(st.daysTo, 'day')}</span>`;
+      else pill = `<span class="inf-due">In ${plural(st.daysTo, 'day')}</span>`;
+    }
+    return `<div class="card">
+      <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusions</h3><span class="muted">${esc(infName(st.last))}</span></div>
+      ${st.due ? `<div class="inf-next"><span class="muted">Next</span><b>${esc(st.due.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}</b>${pill}</div>` : '<p class="muted">No next date set.</p>'}
+      <p class="muted" style="margin-top:6px">Last: ${esc(fmtShortDate(new Date(st.last.ts)))} · day ${st.daysSince} of this cycle</p>
+      <div class="row-actions"><button type="button" class="chip-btn accent" data-open="infusion">+ Log infusion</button><button type="button" class="chip-btn" data-edit="${esc(st.last.id)}">Edit last</button></div>
+    </div>`;
   }
 
   function dayTimeline() {
@@ -988,6 +1040,7 @@
           ...(e.abnormalities || []).map(a => ABN_BY_ID[a] ? ABN_BY_ID[a].label.toLowerCase() : '')].filter(Boolean);
         text = `<b>Type ${e.bristol}</b> · ${SHORT_NAMES[e.bristol - 1]}${extra.length ? ` · ${esc(extra.join(', '))}` : ''}`;
       } else if (e.type === 'meal') text = `<b>${esc((MEAL_BY_ID[e.mealType] || MEAL_BY_ID.snack).label)}</b> · ${esc((e.items || []).join(', '))}`;
+      else if (e.type === 'infusion') text = `<b>Infusion</b> · ${esc(infName(e))}${e.dose ? ` · ${esc(e.dose)}` : ''}`;
       else text = `<b>${esc((DRINK_BY_ID[e.drink] || DRINK_BY_ID.other).label)}</b> · ${round1(e.oz || 0)} oz`;
       return `<li><span class="t">${esc(fmtTime(new Date(e.ts)))}</span><button type="button" data-edit="${esc(e.id)}">${text}</button></li>`;
     }).join('')}</ul>`;
@@ -1022,6 +1075,7 @@
       if (type === 'bm') { $('#f-when').value = when; updateBeforeFood(); }
       if (type === 'meal') { $('#f-meal-when').value = when; setRadio(forms.meal, 'mealType', defaultMealType(timeOnSelDay())); }
       if (type === 'drink') $('#f-drink-when').value = when;
+      if (type === 'infusion') $('#f-inf-when').value = when;
       if (type === 'day') loadDay(selDay);
     }
     setLogType(type);
@@ -1110,6 +1164,136 @@
     });
   }
 
+  // --- Infusion ---
+
+  function addWeeks(d, w) { const x = new Date(d); x.setDate(x.getDate() + 7 * w); return x; }
+
+  function buildInfusionForm() {
+    const f = forms.infusion;
+    $('#inf-med-group').innerHTML = radios('infMed', INFUSION_MEDS, null);
+    $('#inf-med-group').addEventListener('change', () => {
+      $('#f-inf-other').classList.toggle('hidden', checkedVal(f, 'infMed') !== 'other');
+    });
+    $('#inf-interval').addEventListener('change', ev => {
+      const when = $('#f-inf-when').value ? new Date($('#f-inf-when').value) : new Date();
+      if (!isNaN(when)) $('#f-inf-next').value = dayKey(addWeeks(when, Number(ev.target.value)));
+    });
+    $('#f-inf-next').addEventListener('input', () => setRadio(f, 'infInterval', null));
+    f.addEventListener('submit', onSubmitInfusion);
+  }
+
+  // New infusions default to the last one's medication, dose, place and interval.
+  function resetInfusion() {
+    const f = forms.infusion;
+    const now = new Date();
+    $('#f-inf-when').value = toLocalInput(now);
+    const prev = entriesOf('infusion')[0];
+    setRadio(f, 'infMed', prev ? prev.med : null);
+    $('#f-inf-other').value = prev && prev.med === 'other' ? prev.medName || '' : '';
+    $('#f-inf-other').classList.toggle('hidden', !(prev && prev.med === 'other'));
+    $('#f-inf-dose').value = prev ? prev.dose || '' : '';
+    $('#f-inf-where').value = prev ? prev.location || '' : '';
+    let weeks = 8;
+    if (prev && prev.nextDue) weeks = Math.max(1, Math.round((dateFromKey(prev.nextDue) - startOfDay(new Date(prev.ts))) / (7 * 86400000)));
+    if ([4, 6, 8].includes(weeks)) setRadio(f, 'infInterval', weeks); else setRadio(f, 'infInterval', null);
+    $('#f-inf-next').value = dayKey(addWeeks(now, weeks));
+  }
+
+  function fillInfusion(entry) {
+    const f = forms.infusion;
+    $('#f-inf-when').value = toLocalInput(new Date(entry.ts));
+    setRadio(f, 'infMed', entry.med);
+    $('#f-inf-other').value = entry.medName || '';
+    $('#f-inf-other').classList.toggle('hidden', entry.med !== 'other');
+    $('#f-inf-dose').value = entry.dose || '';
+    $('#f-inf-where').value = entry.location || '';
+    $('#f-inf-next').value = entry.nextDue || '';
+    setRadio(f, 'infInterval', null);
+    $('#f-inf-notes').value = entry.notes || '';
+  }
+
+  function onSubmitInfusion(ev) {
+    ev.preventDefault();
+    const f = forms.infusion;
+    const med = checkedVal(f, 'infMed');
+    if (!med) { toast('Pick the medication.'); return; }
+    const medName = $('#f-inf-other').value.trim();
+    if (med === 'other' && !medName) { toast('Enter the medication name.'); $('#f-inf-other').focus(); return; }
+    const when = readWhen($('#f-inf-when'));
+    if (!when) return;
+    const next = $('#f-inf-next').value;
+    if (next && dateFromKey(next) <= startOfDay(when)) { toast('The next infusion should be after this one.'); return; }
+    saveEntry(f, {
+      type: 'infusion',
+      ts: when.toISOString(),
+      med,
+      medName: med === 'other' ? medName : '',
+      dose: $('#f-inf-dose').value.trim(),
+      location: $('#f-inf-where').value.trim(),
+      nextDue: next || null,
+      notes: $('#f-inf-notes').value.trim()
+    }, 'Infusion saved');
+  }
+
+  // Latest infusion and when the next one is due.
+  function infusionStatus() {
+    const list = entriesOf('infusion');
+    if (!list.length) return null;
+    const last = list[0];
+    const today = startOfDay(new Date());
+    const due = last.nextDue ? dateFromKey(last.nextDue) : null;
+    const daysTo = due ? Math.round((startOfDay(due) - today) / 86400000) : null;
+    const daysSince = Math.round((today - startOfDay(new Date(last.ts))) / 86400000);
+    return { last, due, daysTo, daysSince, count: list.length };
+  }
+
+  // Compare the first 2 weeks after each infusion with the last 2 weeks
+  // before the next one ("wearing off"), over complete cycles.
+  function infusionCycles() {
+    const inf = entriesOf('infusion').slice().reverse();
+    const bms = bmEntries();
+    if (inf.length < 2 || !bms.length) return null;
+    const firstBm = startOfDay(new Date(bms[bms.length - 1].ts));
+    const win = (from, days) => {
+      const to = new Date(from); to.setDate(to.getDate() + days);
+      const items = bms.filter(e => { const t = new Date(e.ts); return t >= from && t < to; });
+      const bucketDays = new Set(items.filter(hasBlood).map(e => dayKey(new Date(e.ts)))).size;
+      return { days, n: items.length, loose: items.filter(e => e.bristol >= 6).length,
+        pain: items.reduce((s, e) => s + (e.pain || 0), 0), bloodDays: bucketDays };
+    };
+    const early = [], late = [];
+    for (let i = 0; i + 1 < inf.length; i++) {
+      const a = startOfDay(new Date(inf[i].ts)), b = startOfDay(new Date(inf[i + 1].ts));
+      const gap = Math.round((b - a) / 86400000);
+      if (gap < 21 || a < firstBm) continue;
+      const e0 = new Date(a); e0.setDate(e0.getDate() + 1);
+      const l0 = new Date(b); l0.setDate(l0.getDate() - 14);
+      early.push(win(e0, 14));
+      late.push(win(l0, 14));
+    }
+    if (!early.length) return null;
+    const sum = arr => arr.reduce((acc, w) => ({ days: acc.days + w.days, n: acc.n + w.n, loose: acc.loose + w.loose, pain: acc.pain + w.pain, bloodDays: acc.bloodDays + w.bloodDays }), { days: 0, n: 0, loose: 0, pain: 0, bloodDays: 0 });
+    const E = sum(early), L = sum(late);
+    const fmt = W => ({ perDay: W.n / W.days, loosePerDay: W.loose / W.days, pain: W.n ? W.pain / W.n : 0, bloodDays: W.bloodDays });
+    return { cycles: early.length, early: fmt(E), late: fmt(L) };
+  }
+
+  function cycleRows(c) {
+    const row = (label, a, b, digits = 1) => `<div class="cycle-row"><span>${label}</span><b>${digits ? round1(a) : a}</b><b>${digits ? round1(b) : b}</b></div>`;
+    return `<div class="cycle-row cycle-head"><span></span><span>Weeks 1–2 after</span><span>Last 2 weeks before next</span></div>
+      ${row('Bowel movements / day', c.early.perDay, c.late.perDay)}
+      ${row('Liquid (6–7) / day', c.early.loosePerDay, c.late.loosePerDay)}
+      ${row('Average pain', c.early.pain, c.late.pain)}
+      ${row('Days with blood', c.early.bloodDays, c.late.bloodDays, 0)}`;
+  }
+
+  function wearingOffNote(c) {
+    const worse = c.late.loosePerDay > c.early.loosePerDay * 1.3 + 0.2 || c.late.perDay > c.early.perDay * 1.3 + 0.3 || c.late.bloodDays > c.early.bloodDays + 1;
+    return worse
+      ? 'Symptoms were worse in the weeks before the next infusion than just after one. That pattern is sometimes called "wearing off" and is worth mentioning to your doctor.'
+      : 'Symptoms were about the same early and late in the cycle.';
+  }
+
   // ---------- History ----------
 
   let historyFilter = 'all';
@@ -1118,7 +1302,7 @@
     const list = $('#history-list');
     const entries = store.entries
       .filter(e => historyFilter === 'all' || e.type === historyFilter)
-      .filter(e => ['bm', 'meal', 'drink', 'day'].includes(e.type))
+      .filter(e => ['bm', 'meal', 'drink', 'day', 'infusion'].includes(e.type))
       .sort(byNewest);
     if (!entries.length) {
       list.innerHTML = `<div class="empty"><p>${historyFilter === 'all' ? 'No entries yet.' : 'Nothing of this kind logged yet.'}</p><button class="btn btn-primary" data-goto="today">Log something</button></div>`;
@@ -1154,6 +1338,7 @@
     if (e.type === 'meal') return mealHtml(e);
     if (e.type === 'drink') return drinkHtml(e);
     if (e.type === 'day') return dayHtml(e);
+    if (e.type === 'infusion') return infusionHtml(e);
     return bmHtml(e, hasFood);
   }
 
@@ -1206,6 +1391,11 @@
   function drinkHtml(e) {
     const d = DRINK_BY_ID[e.drink] || DRINK_BY_ID.other;
     return entryShell(e, ICONS.drink, `${d.label} · ${round1(e.oz || 0)} oz`, '', fmtTime(new Date(e.ts)));
+  }
+
+  function infusionHtml(e) {
+    const bits = [e.dose, e.location, e.nextDue ? `next due ${fmtShortDate(dateFromKey(e.nextDue))}` : ''].filter(Boolean);
+    return entryShell(e, ICONS.infusion, `Infusion · ${infName(e)}`, `<span class="entry-meta">${esc(bits.join(' · '))}</span>`, fmtTime(new Date(e.ts)));
   }
 
   function dayHtml(e) {
@@ -1354,6 +1544,16 @@
 
       ${multiDay ? calendarCard(buckets) : ''}
 
+      ${(() => {
+        const c = infusionCycles();
+        if (!c) return '';
+        return `<div class="card">
+          <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusion cycle<br><small class="muted">Averaged over ${plural(c.cycles, 'complete cycle')}</small></h3></div>
+          ${cycleRows(c)}
+          <p class="fine-print">${esc(wearingOffNote(c))}</p>
+        </div>`;
+      })()}
+
       ${foodDrinkCard(buckets)}
 
       ${multiDay ? `
@@ -1472,7 +1672,7 @@
           <div class="stat-chip mucus"><b>${mucus}</b><span>Mucus</span></div>
         </div>
         <p class="stat-caption">${plural(n, 'bowel movement')} across ${plural(D, 'day')}${multiDay ? ` · ${round1(n / D)} per day` : ''}</p>
-        ${multiDay ? `<div class="sub-label">Bowel movement pattern</div><div class="chart-box"><div class="chart-wrap" data-chart="countline"></div></div>` : ''}
+        ${multiDay ? `<div class="sub-label">Bowel movement pattern${entriesOf('infusion').length ? ' <span class="muted" style="font-weight:400">· ▼ infusion</span>' : ''}</div><div class="chart-box"><div class="chart-wrap" data-chart="countline"></div></div>` : ''}
         ${lastNotedRows()}
       </div>`;
   }
@@ -1547,6 +1747,11 @@
         s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === buckets.length - 1 ? 'end' : 'middle'}">${esc(fmtShortDate(b.date))}</text>`;
       }
       if (b.blood) s += `<circle class="flag-dot" cx="${x(i)}" cy="${y(vals[i])}" r="4.5"/>`;
+    });
+    const infDays = new Set(entriesOf('infusion').map(e => dayKey(new Date(e.ts))));
+    buckets.forEach((b, i) => {
+      if (!infDays.has(b.key)) return;
+      s += `<line class="inf-mark" x1="${x(i)}" x2="${x(i)}" y1="${m.top}" y2="${m.top + ih}"/><path class="inf-tag" d="M${x(i) - 5},${m.top - 9}h10l-5,7z"><title>Infusion</title></path>`;
     });
     s += `<line class="hover-line" x1="0" x2="0" y1="${m.top}" y2="${m.top + ih}" visibility="hidden"/>`;
     buckets.forEach((b, i) => {
@@ -1668,6 +1873,7 @@
       if (kind === 'count' || kind === 'countline') {
         lines.push(`${b.count} BM${b.count === 1 ? '' : 's'}${b.count ? ` · avg type ${b.avgBristol}` : ''}`);
         if (b.blood) lines.push('Blood noted');
+        if (entriesOf('infusion').some(e => dayKey(new Date(e.ts)) === b.key)) lines.push('Infusion');
       } else {
         lines.push(b.count ? `Avg pain <b>${b.avgPain}</b>/10` : 'No entries');
       }
@@ -1947,7 +2153,7 @@
   // One stylesheet for the report in the app, when printed, and in the saved
   // file, so all three look the same. Plain clinical styling, always light.
   const REPORT_CSS = `
-.rpt{--r-ink:#14202b;--r-muted:#5a6772;--r-rule:#dfe4e8;--r-blue:#1f5fa8;--r-soft:#f3f6f9;--r-worse:#b42318;--r-better:#147a3d;--r-loose:#1f5fa8;--r-formed:#9fb6cf;--r-blood:#c8261d;
+.rpt{--r-inf:#6a3fb5;--r-ink:#14202b;--r-muted:#5a6772;--r-rule:#dfe4e8;--r-blue:#1f5fa8;--r-soft:#f3f6f9;--r-worse:#b42318;--r-better:#147a3d;--r-loose:#1f5fa8;--r-formed:#9fb6cf;--r-blood:#c8261d;
   background:#fff;color:var(--r-ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border:1px solid var(--r-rule);border-radius:14px;padding:20px;max-width:820px}
 .rpt *{box-sizing:border-box;min-width:0}
 .rpt h1{font-size:1.35rem;line-height:1.15;margin:0;letter-spacing:-.01em}
@@ -2055,6 +2261,7 @@
     const max = ticks[ticks.length - 1];
     const step = iw / all.length, bw = Math.max(1.5, step - Math.min(2, step * 0.25));
     const y = v => m.top + ih - (v / max) * ih;
+    const infDays = new Set(entriesOf('infusion').map(e => dayKey(new Date(e.ts))));
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bowel movements per day, loose and other">`;
     ticks.forEach(t => {
       s += `<line x1="${m.left}" x2="${W - m.right}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? '#eef1f4' : '#c9d1d8'}"/>`;
@@ -2076,6 +2283,7 @@
       if (b.items.some(hasBlood)) s += `<circle cx="${x0 + bw / 2}" cy="${y(b.items.length) - 6}" r="${Math.min(3.5, Math.max(2, bw / 2))}" fill="var(--r-blood)"${op}/>`;
       const lastBar = i === all.length - 1;
       if ((all.length - 1 - i) % every === 0) s += `<text x="${lastBar ? x0 + bw : x0 + bw / 2}" y="${H - 7}" text-anchor="${lastBar ? 'end' : 'middle'}">${esc(fmtShortDate(b.date))}</text>`;
+      if (infDays.has(b.key)) s += `<line x1="${x0 + bw / 2}" x2="${x0 + bw / 2}" y1="${m.top}" y2="${y(0)}" stroke="var(--r-inf)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${x0 + bw / 2 - 5},${m.top - 9}h10l-5,7z" fill="var(--r-inf)"/>`;
     });
     return s + '</svg>';
   }
@@ -2175,7 +2383,7 @@
         <section>
           <h2>Daily bowel movements</h2>
           <div class="fig">${reportDailyChart(cur, showPrev ? prev : null)}</div>
-          <div class="rpt-legend"><span><i style="background:var(--r-loose)"></i>Liquid / very soft (6–7)</span><span><i style="background:var(--r-formed)"></i>Other</span><span><i style="background:var(--r-blood);border-radius:50%"></i>Blood that day</span></div>
+          <div class="rpt-legend"><span><i style="background:var(--r-loose)"></i>Liquid / very soft (6–7)</span><span><i style="background:var(--r-formed)"></i>Other</span><span><i style="background:var(--r-blood);border-radius:50%"></i>Blood that day</span>${entriesOf('infusion').some(e => new Date(e.ts) >= (showPrev ? prev[0].date : cur[0].date)) ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
         </section>
 
         <section class="rpt-two">
@@ -2189,6 +2397,28 @@
             <ul class="rpt-flags">${flags.length ? flags.map(f => `<li>${esc(f)}</li>`).join('') : '<li class="ok">None of the tracked red flags recorded</li>'}</ul>
           </div>
         </section>
+
+        ${(() => {
+          const inf = entriesOf('infusion');
+          if (!inf.length) return '';
+          const inPeriod = inf.filter(e => new Date(e.ts) >= cur[0].date);
+          const st = infusionStatus();
+          const cyc = infusionCycles();
+          return `<section>
+            <h2>Infusions</h2>
+            <p><b>${esc(infName(st.last))}</b>${st.last.dose ? ` · ${esc(st.last.dose)}` : ''} · last on ${esc(dateFmt(new Date(st.last.ts)))}${st.due ? ` · next due ${esc(dateFmt(st.due))}${st.daysTo < 0 ? ` (<b>overdue by ${plural(-st.daysTo, 'day')}</b>)` : ''}` : ''}</p>
+            ${inPeriod.length ? `<p>This period: ${inPeriod.slice().reverse().map(e => esc(fmtShortDate(new Date(e.ts)))).join(', ')}.</p>` : ''}
+            ${cyc ? `<div class="rpt-scroll"><table style="margin-top:6px">
+              <thead><tr><th>Across ${plural(cyc.cycles, 'complete cycle')}</th><th class="n">Weeks 1–2 after</th><th class="n">Last 2 weeks before next</th></tr></thead>
+              <tbody>
+                <tr><td>Bowel movements per day</td><td class="n">${f1(cyc.early.perDay)}</td><td class="n">${f1(cyc.late.perDay)}</td></tr>
+                <tr><td>Liquid (Bristol 6–7) per day</td><td class="n">${f1(cyc.early.loosePerDay)}</td><td class="n">${f1(cyc.late.loosePerDay)}</td></tr>
+                <tr><td>Average pain (0–10)</td><td class="n">${f1(cyc.early.pain)}</td><td class="n">${f1(cyc.late.pain)}</td></tr>
+                <tr><td>Days with blood</td><td class="n">${cyc.early.bloodDays}</td><td class="n">${cyc.late.bloodDays}</td></tr>
+              </tbody></table></div>
+              <p class="rpt-foot" style="margin-top:6px">${esc(wearingOffNote(cyc))}</p>` : ''}
+          </section>`;
+        })()}
 
         ${watch.length || fine.length || checks.length ? `
         <section class="rpt-two">
@@ -2207,7 +2437,7 @@
         <section>
           <h2>Questions &amp; notes for the appointment</h2>
           ${notes.trim() ? `<p class="rpt-notes">${esc(notes.trim())}</p>` : '<div class="rpt-lines"><div></div><div></div><div></div></div>'}
-          <p class="rpt-foot" style="margin-top:8px">Not tracked in this app: medications, weight, fever, extra-intestinal symptoms.</p>
+          <p class="rpt-foot" style="margin-top:8px">Not tracked in this app: other medications, weight, fever, extra-intestinal symptoms.</p>
         </section>
 
         <section>
@@ -2306,6 +2536,11 @@
           }
         }
       }
+      [62, 6].forEach(d => {
+        const t = day0 - d * 86400000 + 10 * H;
+        const next = new Date(t); next.setDate(next.getDate() + 56);
+        add({ type: 'infusion', ts: iso(t), med: 'vedolizumab', medName: '', dose: '300 mg', location: 'Infusion center', nextDue: dayKey(next) });
+      });
       saveStore();
       toast('Sample data loaded');
     }
@@ -2354,10 +2589,10 @@
   }
 
   function renderSettings() {
-    const counts = ['bm', 'meal', 'drink', 'day'].map(t => entriesOf(t).length);
+    const counts = ['bm', 'meal', 'drink', 'day', 'infusion'].map(t => entriesOf(t).length);
     const all = store.entries.slice().sort(byNewest);
     $('#data-summary').textContent = all.length
-      ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
+      ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins, ${counts[4]} infusions — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
       : 'No entries yet.';
     const w = getWindow();
     $('#f-win-start').value = w.start;
@@ -2385,8 +2620,9 @@
 
   function exportCsv() {
     const header = ['type', 'date', 'time', 'bristol_type', 'bristol_description', 'pain_0_10', 'urgency', 'abnormalities', 'color',
-      'meal', 'foods', 'food_tags', 'portion', 'drink', 'amount_oz', 'stress_1_5', 'sleep_hours', 'sleep_quality_1_5', 'notes'];
-    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in' };
+      'meal', 'foods', 'food_tags', 'portion', 'drink', 'amount_oz', 'stress_1_5', 'sleep_hours', 'sleep_quality_1_5',
+      'infusion_medication', 'infusion_dose', 'infusion_location', 'next_infusion_due', 'notes'];
+    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in', infusion: 'infusion' };
     const rows = store.entries.filter(e => TYPE_NAMES[e.type]).sort((a, b) => a.ts.localeCompare(b.ts)).map(e => {
       const d = new Date(e.ts);
       const row = {
@@ -2407,6 +2643,7 @@
       });
       if (e.type === 'drink') Object.assign(row, { drink: (DRINK_BY_ID[e.drink] || {}).label, amount_oz: e.oz });
       if (e.type === 'day') Object.assign(row, { stress_1_5: e.stress, sleep_hours: e.sleepHours, sleep_quality_1_5: e.sleepQuality });
+      if (e.type === 'infusion') Object.assign(row, { infusion_medication: infName(e), infusion_dose: e.dose, infusion_location: e.location, next_infusion_due: e.nextDue || '' });
       return header.map(h => csvCell(row[h])).join(',');
     });
     download(`gut-log-${dayKey(new Date())}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv');
@@ -2418,6 +2655,7 @@
     if (e.type === 'meal') return Array.isArray(e.items);
     if (e.type === 'drink') return typeof e.drink === 'string';
     if (e.type === 'day') return typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
+    if (e.type === 'infusion') return typeof e.med === 'string';
     return true; // unknown future types are kept as-is
   }
 
@@ -2548,6 +2786,7 @@
     buildMealForm();
     buildDrinkForm();
     buildDayForm();
+    buildInfusionForm();
     buildRangeGroup();
     buildThemeGroup();
     buildWindowSettings();
