@@ -4,7 +4,7 @@ plugins {
 
 // The web app (index.html, css, js, icons) lives at the repo root and is
 // bundled into the APK as assets, so the app works fully offline.
-val copyWebAssets by tasks.registering(Sync::class) {
+val copyWebAssets = tasks.register<Sync>("copyWebAssets") {
     from(rootProject.projectDir.parentFile) {
         include("index.html", "css/**", "js/**", "icons/**", "manifest.webmanifest")
     }

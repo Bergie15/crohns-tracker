@@ -43,9 +43,12 @@ jobs:
         run: |
           set -o pipefail
           if ! gradle -p android assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log; then
-            grep -E "^e: |error:|What went wrong|AAPT|> " build.log | head -40 | while IFS= read -r line; do
-              echo "::error::${line//%/%25}"
-            done
+            # One annotation holding the real cause (GitHub keeps only 10 per
+            # step): Kotlin/AAPT errors plus Gradle's "What went wrong" block.
+            msg=$( { grep -E "^e: |AAPT|error:" build.log | grep -v "^w: " | head -15
+                     sed -n '/^\* What went wrong:/,/^\* Try:/p' build.log | grep -v "^\* Try:" | head -25; } )
+            msg=${msg//'%'/'%25'}; msg=${msg//$'\r'/'%0D'}; msg=${msg//$'\n'/'%0A'}
+            echo "::error title=Android build failed::${msg:-see the build log}"
             exit 1
           fi
 
