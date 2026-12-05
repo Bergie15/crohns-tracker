@@ -16,8 +16,24 @@
 
   function status(text) { $('#status').textContent = text; }
 
+  const fmtDate = ms => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  const isTime = v => typeof v === 'number' && isFinite(v) && v > 0;
+
   function show(model) {
+    // Links can carry an expiry date (sealed inside the encrypted report).
+    if (isTime(model.exp) && Date.now() > model.exp) {
+      $('#report').innerHTML = '';
+      $('#pass-form').hidden = true;
+      $('#actions').hidden = true;
+      status(`This report expired on ${fmtDate(model.exp)}. Ask the patient for a new link.`);
+      return;
+    }
+    const line = document.createElement('p');
+    line.className = 'shared-line';
+    line.textContent = [isTime(model.shared) ? `Shared ${fmtDate(model.shared)}` : '',
+      isTime(model.exp) ? `expires ${fmtDate(model.exp)}` : 'no expiry date'].filter(Boolean).join(' · ');
     $('#report').innerHTML = R.render(model);
+    $('#report').prepend(line);
     $('#pass-form').hidden = true;
     $('#actions').hidden = false;
     status('');

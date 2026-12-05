@@ -602,6 +602,8 @@ details.more-detail[open] > summary { margin-bottom: 8px; }
 .check-row { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 4px 0 10px; }
 .check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 .share-pass-row { margin-bottom: 12px; }
+.share-expiry { margin-bottom: 12px; }
+.share-expiry .label { font-size: .9rem; margin-bottom: 6px; }
 .share-pass-row input { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; }
 .share-result { margin-top: 14px; display: grid; gap: 8px; }
 .share-result input { font-size: .82rem; color: var(--text-2); }

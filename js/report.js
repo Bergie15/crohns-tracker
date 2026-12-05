@@ -13,6 +13,9 @@
  *                                       (PBKDF2-SHA-256 → AES-256-GCM;
  *                                       rounds in base 36)
  * A "j" instead of "z" means the JSON wasn't compressed.
+ *
+ * Share links add `shared` and `exp` (epoch ms) to the model; the viewer
+ * (js/share.js) won't show a report after its `exp`.
  */
 (function () {
   'use strict';
