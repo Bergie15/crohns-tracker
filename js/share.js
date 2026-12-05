@@ -29,6 +29,8 @@
   }
 
   async function open(passcode) {
+    const btn = $('#pass-form button');
+    if (passcode) { btn.disabled = true; btn.textContent = 'Unlocking…'; }
     try {
       show(await R.decode(fragment, passcode));
     } catch (err) {
@@ -39,6 +41,9 @@
       }
       $('#pass-form').hidden = true;
       fail(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Open report';
     }
   }
 

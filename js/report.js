@@ -8,9 +8,10 @@
  *
  * Share links put the model in the URL fragment (after #), which browsers
  * never send to the server:
- *   #r=1z.<data>                 deflate-compressed JSON
- *   #r=1ze.<salt>.<iv>.<data>    the same, encrypted with a passcode
- *                                (PBKDF2-SHA-256 → AES-256-GCM)
+ *   #r=1z.<data>                        deflate-compressed JSON
+ *   #r=1ze.<rounds>.<salt>.<iv>.<data>  the same, encrypted with a passcode
+ *                                       (PBKDF2-SHA-256 → AES-256-GCM;
+ *                                       rounds in base 36)
  * A "j" instead of "z" means the JSON wasn't compressed.
  */
 (function () {
@@ -310,7 +311,11 @@
 
   // ---------- Share links ----------
 
-  const PBKDF2_ITERATIONS = 210000;
+  // OWASP's current recommendation for PBKDF2-SHA-256. Links record their own
+  // round count, so this can go up later without breaking older links; the
+  // viewer only accepts counts in a sane range so a crafted link can't hang it.
+  const PBKDF2_ITERATIONS = 600000;
+  const MIN_ROUNDS = 100000, MAX_ROUNDS = 5000000;
 
   function b64u(bytes) {
     let s = '';
@@ -327,9 +332,9 @@
     return new Uint8Array(await new Response(out).arrayBuffer());
   }
 
-  async function keyFor(passcode, salt) {
+  async function keyFor(passcode, salt, rounds) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passcode.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: rounds, hash: 'SHA-256' },
       base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   }
 
@@ -344,15 +349,15 @@
     if (!passcode) return `r=1${flag}.${b64u(bytes)}`;
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(passcode, salt), bytes));
-    return `r=1${flag}e.${b64u(salt)}.${b64u(iv)}.${b64u(ct)}`;
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(passcode, salt, PBKDF2_ITERATIONS), bytes));
+    return `r=1${flag}e.${PBKDF2_ITERATIONS.toString(36)}.${b64u(salt)}.${b64u(iv)}.${b64u(ct)}`;
   }
 
   function parse(fragment) {
     const m = /^#?r=1([zj])(e?)\.([A-Za-z0-9_.-]+)$/.exec(String(fragment || '').trim());
     if (!m) return null;
     const parts = m[3].split('.');
-    if (m[2] ? parts.length !== 3 : parts.length !== 1) return null;
+    if (m[2] ? parts.length !== 4 : parts.length !== 1) return null;
     return { compressed: m[1] === 'z', encrypted: !!m[2], parts };
   }
 
@@ -368,9 +373,13 @@
     } catch (e) { throw new Error('format'); }
     if (p.encrypted) {
       if (!crypto.subtle) throw new Error('browser');
+      const rounds = /^[0-9a-z]{1,8}$/.test(p.parts[0]) ? parseInt(p.parts[0], 36) : NaN;
+      if (!(rounds >= MIN_ROUNDS && rounds <= MAX_ROUNDS)) throw new Error('format');
+      let salt, iv;
+      try { salt = unb64u(p.parts[1]); iv = unb64u(p.parts[2]); } catch (e) { throw new Error('format'); }
+      if (salt.length !== 16 || iv.length !== 12) throw new Error('format');
       try {
-        const salt = unb64u(p.parts[0]), iv = unb64u(p.parts[1]);
-        bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await keyFor(passcode || '', salt), bytes));
+        bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await keyFor(passcode || '', salt, rounds), bytes));
       } catch (e) { throw new Error('passcode'); }
     }
     if (p.compressed) {
@@ -383,12 +392,17 @@
     return model;
   }
 
-  // A passcode that's easy to read out: xxxx-xxxx without look-alike characters.
+  // A passcode that's easy to read out: xxxx-xxxx-xxxx (about 59 bits) without
+  // look-alike characters. Bytes that would bias the choice are thrown away.
   function suggestPasscode() {
     const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
-    const r = crypto.getRandomValues(new Uint8Array(8));
-    const s = Array.from(r, b => abc[b % abc.length]).join('');
-    return `${s.slice(0, 4)}-${s.slice(4)}`;
+    const limit = 256 - (256 % abc.length);
+    const out = [];
+    while (out.length < 12) {
+      crypto.getRandomValues(new Uint8Array(16)).forEach(b => { if (b < limit && out.length < 12) out.push(abc[b % abc.length]); });
+    }
+    const s = out.join('');
+    return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
   }
 
   window.GutLogReport = { CSS, render, encode, decode, needsPasscode, suggestPasscode };

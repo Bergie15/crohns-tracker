@@ -2491,9 +2491,10 @@
     if (m.empty) { toast(m.empty); return; }
     const usePass = $('#f-share-protect').checked;
     const pass = $('#f-share-pass').value.trim();
-    if (usePass && pass.length < 6) { toast('Use a passcode of at least 6 characters.'); $('#f-share-pass').focus(); return; }
+    if (usePass && pass.replace(/[\s-]/g, '').length < 10) { toast('Use a passcode of at least 10 characters, or tap New code.'); $('#f-share-pass').focus(); return; }
     const btn = $('#btn-share-create');
     btn.disabled = true;
+    btn.textContent = 'Creating link…';
     try {
       const link = `${shareBase()}#${await GutLogReport.encode(m, usePass ? pass : '')}`;
       $('#f-share-link').value = link;
@@ -2507,6 +2508,7 @@
       toast('Couldn’t create the link on this device.');
     } finally {
       btn.disabled = false;
+      btn.textContent = 'Create link';
     }
   }
 
