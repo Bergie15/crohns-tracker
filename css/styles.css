@@ -568,23 +568,8 @@ details.more-detail > summary { cursor: pointer; font-weight: 600; color: var(--
 details.more-detail > summary::-webkit-details-marker { display: none; }
 details.more-detail[open] > summary { margin-bottom: 8px; }
 
-/* ---- Report ---- */
-.report-sheet { background: #fff; color: #102a3a; border-radius: 16px; border: 1px solid var(--border); padding: 18px; box-shadow: var(--shadow); }
-.report-sheet h3 { color: #1d5fae; font-size: 1rem; margin: 0 0 10px; }
-.report-sheet section + section { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e9ec; }
-.report-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
-.report-head b { font-size: 1.05rem; }
-.report-head span { font-size: .8rem; color: #5b6b75; }
-.report-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.report-stats b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-.report-stats span { font-size: .72rem; color: #5b6b75; }
-.report-alert { margin: 10px 0 0; font-size: .82rem; color: #9a5a00; }
-.report-sheet .hint, .report-sheet p { color: #4a5d68; font-size: .88rem; }
-.report-sheet table { width: 100%; border-collapse: collapse; font-size: .8rem; }
-.report-sheet th, .report-sheet td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #e3e9ec; font-variant-numeric: tabular-nums; }
-.report-sheet .chart text { fill: #6f818b; }
-.report-sheet .chart .gridline { stroke: #e5edea; }
-.report-sheet .chart .baseline { stroke: #d5dfdb; }
+/* ---- Report (sheet styles live in js: REPORT_CSS) ---- */
+.report-notes-card { margin-bottom: 12px; }
 .report-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .native #btn-report-print { display: none; }
 
@@ -592,6 +577,4 @@ details.more-detail[open] > summary { margin-bottom: 8px; }
   body { background: #fff; padding: 0; }
   .app-header, .tabbar, .no-print, .report-actions, .toast, .tooltip { display: none !important; }
   main { max-width: none; padding: 0; }
-  .report-sheet { border: 0; box-shadow: none; padding: 0; }
-  .report-sheet section { break-inside: avoid; }
 }
