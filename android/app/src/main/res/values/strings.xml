@@ -3,7 +3,7 @@
     <string name="app_name">Gut Log</string>
     <string name="widget_name">Log a BM</string>
     <string name="widget_title">Log a BM</string>
-    <string name="widget_desc">Log a bowel movement from the home screen: Bristol type, pain, urgency, blood, other symptoms and color, timed when you tap Log.</string>
+    <string name="widget_desc">Log a bowel movement (or gas only) and cramping from the home screen, timed when you tap.</string>
     <string name="widget_pick_type">Pick a type</string>
     <string name="widget_clear">Clear</string>
     <string name="widget_more">More…</string>
@@ -17,6 +17,12 @@
     <string name="type_6">Type 6: Mushy</string>
     <string name="type_7">Type 7: Watery</string>
     <string name="type_name">Type %1$d · %2$s</string>
+    <string name="type_8">Gas only, no stool</string>
+    <string name="widget_gas">Gas</string>
+    <string name="widget_gas_status">Gas only · no stool</string>
+    <string name="widget_cramp">Cramp</string>
+    <string name="widget_cramp_logged">✓ Cramping logged at %1$s</string>
+    <string name="widget_gas_logged">✓ Logged gas only at %1$s</string>
     <string-array name="bristol_names">
         <item>Hard lumps</item>
         <item>Lumpy sausage</item>

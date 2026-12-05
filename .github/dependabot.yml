@@ -1,0 +1,26 @@
+# Opens pull requests when newer versions are available. Each one runs the
+# Android build on its branch, so a breaking update shows up as a failed check
+# before anything is merged.
+version: 2
+updates:
+  # Build tools used by .github/workflows/android.yml (pinned to commits).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Build tools"
+
+  # Android Gradle plugin, Kotlin and AndroidX libraries.
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+    groups:
+      android:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Android"

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Gas only" picture: three puffs, matching the web app's gas icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="40dp"
+    android:viewportWidth="100"
+    android:viewportHeight="40">
+    <path
+        android:pathData="M20,24a8,8 0 1,0 16,0a8,8 0 1,0 -16,0ZM38,16a10,10 0 1,0 20,0a10,10 0 1,0 -20,0ZM62,24a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z"
+        android:strokeColor="@color/widget_text2"
+        android:strokeWidth="2.6" />
+</vector>

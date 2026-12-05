@@ -10,7 +10,7 @@ import java.util.UUID
 
 /** What's currently selected on one widget, kept between taps. */
 class Draft(
-    var type: Int = 0,
+    var type: Int = 0,         // 1-7 Bristol type, 8 = gas only, 0 = nothing picked
     var pain: Int = 0,
     var urgency: Int = 0,
     var abn: Int = 0,          // bit i = ABNORMALITIES[i]
@@ -29,16 +29,18 @@ class Draft(
 
     fun colorId(): String? = COLORS.getOrNull(color)
 
+    private fun iso(millis: Long): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(java.util.Date(millis))
+
     /** An entry in the same shape the web app stores. */
     fun toEntry(millis: Long): JSONObject {
-        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
-            .apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(java.util.Date(millis))
+        val iso = iso(millis)
         return JSONObject()
             .put("id", UUID.randomUUID().toString())
             .put("type", "bm")
             .put("ts", iso)
-            .put("bristol", type)
+            .put("bristol", if (type == GAS_ONLY) 0 else type)
             .put("pain", pain)
             .put("urgency", urgency)
             .put("abnormalities", JSONArray(abnormalities()))
@@ -49,7 +51,25 @@ class Draft(
             .put("updatedAt", iso)
     }
 
+    /** A cramping entry; the pain row doubles as severity (0 = not rated). */
+    fun toCrampEntry(millis: Long): JSONObject {
+        val iso = iso(millis)
+        return JSONObject()
+            .put("id", UUID.randomUUID().toString())
+            .put("type", "cramp")
+            .put("ts", iso)
+            .put("severity", if (pain > 0) pain else JSONObject.NULL)
+            .put("duration", JSONObject.NULL)
+            .put("location", JSONObject.NULL)
+            .put("notes", "")
+            .put("source", "widget")
+            .put("createdAt", iso)
+            .put("updatedAt", iso)
+    }
+
     companion object {
+        const val GAS_ONLY = 8
+
         // Same ids, in the same order, as the web app's ABNORMALITIES and COLORS.
         val ABNORMALITIES = listOf(
             "blood_bright", "blood_dark", "black_tarry", "mucus", "pus",

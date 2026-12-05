@@ -261,6 +261,36 @@
                     android:textStyle="bold"
                     android:paddingBottom="4dp" />
             </LinearLayout>
+            <LinearLayout
+                android:id="@+id/b8"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
+                android:background="@drawable/widget_btn"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:contentDescription="@string/type_8">
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/gas_only" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/widget_gas"
+                    android:textColor="@color/widget_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:paddingBottom="4dp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -1065,6 +1095,17 @@
             android:background="@drawable/widget_btn"
             android:gravity="center"
             android:text="@string/widget_more"
+            android:textColor="@color/widget_text"
+            android:textSize="17sp" />
+        <TextView
+            android:id="@+id/cramp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_btn"
+            android:gravity="center"
+            android:text="@string/widget_cramp"
             android:textColor="@color/widget_text"
             android:textSize="17sp" />
         <TextView

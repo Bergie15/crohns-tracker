@@ -37,7 +37,7 @@ Restoring merges, so it never deletes anything already in the app.
 2. Find **Gut Log** and drag **"Log a BM"** onto the screen.
 3. Long-press the widget to resize it. It's designed for about 4×5 cells and fills whatever height you give it.
 
-**Using it:** tap a Bristol type (1–7), then pain, urgency, blood (bright red, dark/maroon, black/tarry), any other symptoms and color, then **Log ✓**. It follows your phone's light or dark mode. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
+**Using it:** tap a Bristol type (1–7) or **Gas** (gas only, no stool), then pain, urgency, blood (bright red, dark/maroon, black/tarry), any other symptoms and color, then **Log ✓**. To log cramping, pick how bad it is on the pain row and tap **Cramp**. It follows your phone's light or dark mode. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
 - **Clear** resets your selections.
 - **More…** opens the full form in the app with your selections filled in, for adding notes.
 - Widget entries are stored on the phone right away and appear in History, Insights and Triggers the next time you open the app.
@@ -62,6 +62,7 @@ If the widget looks wrong after an update, remove it (long-press → **Remove**)
 
 - Everything stays on your phone. The app has **no internet permission**, so it can't send anything anywhere.
 - The app keeps a second copy in its private files, which Android's own phone backup (Google or Samsung Cloud) includes.
+- To show your doctor: **Insights → Doctor report → Share with your doctor** makes a link (optionally passcode-protected) and **Share…** sends it by text or email. The report is inside the link; nothing is uploaded.
 - For a copy you control: **Settings → Download backup (JSON)** opens a "Save to…" picker, so you can save it to Downloads or Google Drive. **Download spreadsheet (CSV)** is handy for your doctor.
 
 ---

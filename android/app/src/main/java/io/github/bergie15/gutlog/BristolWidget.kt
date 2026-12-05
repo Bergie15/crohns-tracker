@@ -43,14 +43,21 @@ class BristolWidget : AppWidgetProvider() {
             ACTION_COLOR -> d.color = if (d.color == value) -1 else value
             ACTION_CLEAR -> d.reset()
             ACTION_LOG -> {
-                if (d.type in 1..7) {
+                if (d.type in 1..Draft.GAS_ONLY) {
                     val now = System.currentTimeMillis()
                     Store.addPending(context, d.toEntry(now))
-                    d.message = context.getString(
-                        R.string.widget_logged, d.type, DateFormat.getTimeFormat(context).format(java.util.Date(now))
-                    )
+                    val time = DateFormat.getTimeFormat(context).format(java.util.Date(now))
+                    d.message = if (d.type == Draft.GAS_ONLY) context.getString(R.string.widget_gas_logged, time)
+                    else context.getString(R.string.widget_logged, d.type, time)
                     d.reset()
                 }
+            }
+            ACTION_CRAMP -> {
+                // Cramping is its own entry; the pain row is its severity.
+                val now = System.currentTimeMillis()
+                Store.addPending(context, d.toCrampEntry(now))
+                d.message = context.getString(R.string.widget_cramp_logged, DateFormat.getTimeFormat(context).format(java.util.Date(now)))
+                d.reset()
             }
             ACTION_MORE -> {
                 // Continue in the app with whatever is selected so far.
@@ -83,9 +90,11 @@ class BristolWidget : AppWidgetProvider() {
         private const val ACTION_CLEAR = PREFIX + "CLEAR"
         private const val ACTION_LOG = PREFIX + "LOG"
         private const val ACTION_MORE = PREFIX + "MORE"
+        private const val ACTION_CRAMP = PREFIX + "CRAMP"
         private const val EXTRA_VALUE = "value"
 
-        private val TYPE_IDS = intArrayOf(R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5, R.id.b6, R.id.b7)
+        // Bristol 1-7, then "Gas only" (Draft.GAS_ONLY).
+        private val TYPE_IDS = intArrayOf(R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5, R.id.b6, R.id.b7, R.id.b8)
         private val PAIN_IDS = intArrayOf(
             R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4, R.id.p5,
             R.id.p6, R.id.p7, R.id.p8, R.id.p9, R.id.p10
@@ -166,8 +175,9 @@ class BristolWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.clear, tap(context, id, ACTION_CLEAR, 0, 500))
             v.setOnClickPendingIntent(R.id.more, tap(context, id, ACTION_MORE, 0, 501))
             v.setOnClickPendingIntent(R.id.log, tap(context, id, ACTION_LOG, 0, 502))
+            v.setOnClickPendingIntent(R.id.cramp, tap(context, id, ACTION_CRAMP, 0, 503))
 
-            val ready = d.type in 1..7
+            val ready = d.type in 1..Draft.GAS_ONLY
             v.setViewVisibility(R.id.log, if (ready) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.logOff, if (ready) View.GONE else View.VISIBLE)
 
@@ -175,6 +185,7 @@ class BristolWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.header, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
 
             v.setTextViewText(R.id.status, when {
+                d.type == Draft.GAS_ONLY -> context.getString(R.string.widget_gas_status)
                 ready -> context.getString(
                     R.string.type_name, d.type, context.resources.getStringArray(R.array.bristol_names)[d.type - 1]
                 )
