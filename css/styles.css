@@ -594,3 +594,4 @@ details.more-detail[open] > summary { margin-bottom: 8px; }
 .cycle-row b { font-variant-numeric: tabular-nums; text-align: right; }
 .cycle-head { font-size: .75rem; color: var(--text-3); border-top: 0; padding-bottom: 0; }
 .cycle-head span:not(:first-child) { text-align: right; }
+.link-inline { background: none; border: 0; padding: 0 0 0 4px; font: inherit; color: var(--accent); font-weight: 600; cursor: pointer; }

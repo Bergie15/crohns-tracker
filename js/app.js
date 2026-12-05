@@ -340,7 +340,7 @@
     if (name === 'history') renderHistory();
     if (name === 'insights') renderInsights();
     if (name === 'triggers') renderTriggers();
-    if (name === 'settings') { renderSettings(); renderSampleCard(); }
+    if (name === 'settings') { renderSettings(); renderSampleCard(); drawInfSchedule(); }
     if (name === 'log') refreshLogExtras();
     window.scrollTo(0, 0);
   }
@@ -1025,7 +1025,8 @@
     return `<div class="card">
       <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusions</h3><span class="muted">${esc(infName(st.last))}</span></div>
       ${st.due ? `<div class="inf-next"><span class="muted">Next</span><b>${esc(st.due.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}</b>${pill}</div>` : '<p class="muted">No next date set.</p>'}
-      <p class="muted" style="margin-top:6px">Last: ${esc(fmtShortDate(new Date(st.last.ts)))} · day ${st.daysSince} of this cycle</p>
+      <p class="muted" style="margin-top:6px">Then ${st.upcoming.map(d => esc(fmtShortDate(d))).join(' · ')} <button type="button" class="link-inline" data-goto="settings">every ${infWeeks()} weeks</button></p>
+      <p class="muted" style="margin-top:2px">Last: ${esc(fmtShortDate(new Date(st.last.ts)))} · day ${st.daysSince} of this cycle</p>
       <div class="row-actions"><button type="button" class="chip-btn accent" data-open="infusion">+ Log infusion</button><button type="button" class="chip-btn" data-edit="${esc(st.last.id)}">Edit last</button></div>
     </div>`;
   }
@@ -1167,6 +1168,15 @@
   // --- Infusion ---
 
   function addWeeks(d, w) { const x = new Date(d); x.setDate(x.getDate() + 7 * w); return x; }
+  const SCHEDULES = [4, 6, 8, 12];
+  // The usual gap between infusions, in weeks (Settings → Infusion schedule).
+  const infWeeks = () => (store.settings && store.settings.infusionWeeks) || 8;
+  // When an interval button is selected, the next date follows the infusion date.
+  function updateInfNext() {
+    const w = Number(checkedVal(forms.infusion, 'infInterval'));
+    const when = $('#f-inf-when').value ? new Date($('#f-inf-when').value) : new Date();
+    if (w && !isNaN(when)) $('#f-inf-next').value = dayKey(addWeeks(when, w));
+  }
 
   function buildInfusionForm() {
     const f = forms.infusion;
@@ -1174,15 +1184,14 @@
     $('#inf-med-group').addEventListener('change', () => {
       $('#f-inf-other').classList.toggle('hidden', checkedVal(f, 'infMed') !== 'other');
     });
-    $('#inf-interval').addEventListener('change', ev => {
-      const when = $('#f-inf-when').value ? new Date($('#f-inf-when').value) : new Date();
-      if (!isNaN(when)) $('#f-inf-next').value = dayKey(addWeeks(when, Number(ev.target.value)));
-    });
+    $('#inf-interval').addEventListener('change', updateInfNext);
+    $('#f-inf-when').addEventListener('change', updateInfNext);
     $('#f-inf-next').addEventListener('input', () => setRadio(f, 'infInterval', null));
     f.addEventListener('submit', onSubmitInfusion);
   }
 
-  // New infusions default to the last one's medication, dose, place and interval.
+  // New infusions default to the last one's medication, dose and place, and
+  // to the usual schedule for the next date.
   function resetInfusion() {
     const f = forms.infusion;
     const now = new Date();
@@ -1193,10 +1202,9 @@
     $('#f-inf-other').classList.toggle('hidden', !(prev && prev.med === 'other'));
     $('#f-inf-dose').value = prev ? prev.dose || '' : '';
     $('#f-inf-where').value = prev ? prev.location || '' : '';
-    let weeks = 8;
-    if (prev && prev.nextDue) weeks = Math.max(1, Math.round((dateFromKey(prev.nextDue) - startOfDay(new Date(prev.ts))) / (7 * 86400000)));
-    if ([4, 6, 8].includes(weeks)) setRadio(f, 'infInterval', weeks); else setRadio(f, 'infInterval', null);
-    $('#f-inf-next').value = dayKey(addWeeks(now, weeks));
+    setRadio(f, 'infInterval', infWeeks());
+    updateInfNext();
+    $('#inf-sched-note').textContent = `schedule: every ${infWeeks()} weeks`;
   }
 
   function fillInfusion(entry) {
@@ -1241,10 +1249,11 @@
     if (!list.length) return null;
     const last = list[0];
     const today = startOfDay(new Date());
-    const due = last.nextDue ? dateFromKey(last.nextDue) : null;
+    const due = last.nextDue ? dateFromKey(last.nextDue) : addWeeks(startOfDay(new Date(last.ts)), infWeeks());
     const daysTo = due ? Math.round((startOfDay(due) - today) / 86400000) : null;
     const daysSince = Math.round((today - startOfDay(new Date(last.ts))) / 86400000);
-    return { last, due, daysTo, daysSince, count: list.length };
+    const upcoming = [1, 2].map(k => addWeeks(due, k * infWeeks()));
+    return { last, due, daysTo, daysSince, count: list.length, upcoming };
   }
 
   // Compare the first 2 weeks after each infusion with the last 2 weeks
@@ -2566,6 +2575,18 @@
     else document.documentElement.setAttribute('data-theme', t);
   }
 
+  function buildInfSchedule() {
+    const el = $('#inf-schedule');
+    const draw = () => { el.innerHTML = radios('infSchedule', SCHEDULES.map(w => ({ id: w, label: `Every ${w} weeks` })), infWeeks()); };
+    draw();
+    el.addEventListener('change', ev => {
+      store.settings.infusionWeeks = Number(ev.target.value);
+      if (saveStore()) toast(`Infusion schedule: every ${store.settings.infusionWeeks} weeks`);
+    });
+    return draw;
+  }
+  let drawInfSchedule = () => {};
+
   function buildWindowSettings() {
     const onChange = () => {
       const s = Number($('#f-win-start').value), e = Number($('#f-win-end').value);
@@ -2787,6 +2808,7 @@
     buildDrinkForm();
     buildDayForm();
     buildInfusionForm();
+    drawInfSchedule = buildInfSchedule();
     buildRangeGroup();
     buildThemeGroup();
     buildWindowSettings();

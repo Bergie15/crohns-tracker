@@ -229,7 +229,7 @@
         </div>
 
         <div class="field">
-          <label for="f-inf-next" class="label">Next infusion due <span class="opt">optional</span></label>
+          <label for="f-inf-next" class="label">Next infusion due <span class="opt" id="inf-sched-note"></span></label>
           <div class="row">
             <input id="f-inf-next" type="date">
           </div>
@@ -237,6 +237,7 @@
             <label><input type="radio" name="infInterval" value="4"><span>+4 weeks</span></label>
             <label><input type="radio" name="infInterval" value="6"><span>+6 weeks</span></label>
             <label><input type="radio" name="infInterval" value="8"><span>+8 weeks</span></label>
+            <label><input type="radio" name="infInterval" value="12"><span>+12 weeks</span></label>
           </div>
         </div>
 
@@ -366,6 +367,12 @@
         <h3>Android app &amp; widget</h3>
         <p>Install Gut Log as an Android app with a home-screen widget for logging a Bristol type in one tap. Move your entries over with a backup from this page and Restore in the app.</p>
         <a class="btn" href="https://github.com/Bergie15/crohns-tracker/releases/download/android-latest/gut-log.apk">Download for Android</a>
+      </div>
+
+      <div class="card">
+        <h3>Infusion schedule</h3>
+        <p>How often you get infusions. New infusions set their next due date this far ahead, and the Today screen plans your upcoming dates from it.</p>
+        <div class="segmented" id="inf-schedule" role="radiogroup" aria-label="Infusion schedule"></div>
       </div>
 
       <div class="card">
