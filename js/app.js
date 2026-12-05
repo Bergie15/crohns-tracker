@@ -2318,8 +2318,8 @@
   // 0 = never. The date travels inside the (encrypted) report, and the viewer
   // refuses to show the report after it: a courtesy lock, since anyone with the
   // link and passcode technically holds the data.
-  const SHARE_EXPIRY = [{ id: 7, label: '7 days' }, { id: 30, label: '30 days' }, { id: 90, label: '90 days' }, { id: 0, label: 'Never' }];
-  const shareExpiryDays = () => { const v = Number(pref(EXPIRY_KEY) || 30); return SHARE_EXPIRY.some(o => o.id === v) ? v : 30; };
+  const SHARE_EXPIRY = [1, 2, 3, 4, 5, 6, 7].map(d => ({ id: d, label: d === 1 ? '1 day' : `${d} days` }));
+  const shareExpiryDays = () => { const v = Number(pref(EXPIRY_KEY) || 7); return SHARE_EXPIRY.some(o => o.id === v) ? v : 7; };
 
   // Buckets for `days` days ending `endOffset` days before today.
   function periodBuckets(days, endOffset = 0) {

@@ -62,7 +62,7 @@ If the widget looks wrong after an update, remove it (long-press → **Remove**)
 
 - Everything stays on your phone. The app has **no internet permission**, so it can't send anything anywhere.
 - The app keeps a second copy in its private files, which Android's own phone backup (Google or Samsung Cloud) includes.
-- To show your doctor: **Insights → Doctor report → Share with your doctor** makes a link (passcode-protected and set to expire after 30 days by default) and **Share…** sends it by text or email. The report is inside the link; nothing is uploaded.
+- To show your doctor: **Insights → Doctor report → Share with your doctor** makes a link (passcode-protected and set to expire after 1–7 days, 7 by default) and **Share…** sends it by text or email. The report is inside the link; nothing is uploaded.
 - For a copy you control: **Settings → Download backup (JSON)** opens a "Save to…" picker, so you can save it to Downloads or Google Drive. **Download spreadsheet (CSV)** is handy for your doctor.
 
 ---
