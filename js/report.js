@@ -146,7 +146,7 @@
   function consRow(label, st) {
     const n = num(st.n);
     if (!n) return `<span>${esc(label)}</span><span class="rpt-foot">no data</span>`;
-    const parts = [['Hard 1–2', num(st.hard), '#c56a2d'], ['Typical 3–4', num(st.typical), '#7fa889'], ['Soft 5', num(st.soft), '#9fb6cf'], ['Liquid 6–7', num(st.loose), '#1f5fa8']];
+    const parts = [['Hard 1–2', num(st.hard), '#c56a2d'], ['Typical 3–4', num(st.typical), '#7fa889'], ['Soft 5', num(st.soft), '#9fb6cf'], ['Liquid 6–7', num(st.loose), '#1f5fa8'], ['Gas only', num(st.gas), '#d5dbe0']];
     return `<span>${esc(label)}</span><div class="bar" title="${parts.map(p => `${p[0]}: ${Math.round(100 * p[1] / n)}%`).join(', ')}">${parts.filter(p => p[1]).map(p => `<span style="width:${100 * p[1] / n}%;background:${p[2]}"></span>`).join('')}</div>`;
   }
 
@@ -167,16 +167,26 @@
       `Urgency with <b>${num(c.urgent)} of ${num(c.n)}</b> bowel movements${num(c.accidents) ? `, <b>${plural(num(c.accidents), 'accident')}</b>` : ''}${num(c.night) ? `; <b>${plural(num(c.night), 'bowel movement')} at night</b> (midnight–6 am) on ${plural(num(c.nightDays), 'night')}` : '; none at night'}.`,
       `Abdominal pain averaged <b>${f1(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain)}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`
     ];
+    if (num(c.cramps)) {
+      glance.push(`<b>Cramping on ${num(c.crampDays)} of ${D} days</b> (${plural(num(c.cramps), 'episode')}), average severity ${f1(c.crampAvg)}/10${hasPrev ? ` (previous period: ${plural(num(p.cramps), 'episode')})` : ''}.`);
+    }
+    if (num(c.gas)) {
+      glance.push(`${plural(num(c.gas), 'trip')} produced only gas, no stool.`);
+    }
 
+    const anyGas = num(c.gas) || num(p.gas);
+    const anyCramp = num(c.cramps) || num(p.cramps);
     const rows = [
       ['Bowel movements per day', 'perDay', 1],
       ['Liquid / very soft (Bristol 6–7) per day', 'loosePerDay', 1],
+      ...(anyGas ? [['Gas only, no stool (counted above)', 'gas', 0]] : []),
       ['Days with blood', 'bloodDays', 0],
       ['Urgent bowel movements', 'urgent', 0],
       ['Accidents (couldn\'t wait)', 'accidents', 0],
       ['Night-time bowel movements (12–6 am)', 'night', 0],
       ['Average abdominal pain (0–10)', 'avgPain', 1],
       ['Days with severe pain (7+)', 'severeDays', 0],
+      ...(anyCramp ? [['Cramping episodes', 'cramps', 0], ['Days with cramping', 'crampDays', 0], ['Average cramping severity (0–10)', 'crampAvg', 1]] : []),
       ['Mucus', 'mucus', 0]
     ];
     const val = (o, k, d) => (d ? f1(o[k]) : num(o[k]));
@@ -192,6 +202,7 @@
     if (num(c.pus)) flags.push(`Pus ×${num(c.pus)}`);
     if (num(c.loosePerDay) >= 3) flags.push(`Frequent liquid stools: ${f1(c.loosePerDay)} per day on average`);
     if (num(c.severeDays)) flags.push(`Severe abdominal pain (7+/10) on ${plural(num(c.severeDays), 'day')}`);
+    if (num(c.crampSevere)) flags.push(`Severe cramping (7+/10) ×${num(c.crampSevere)}`);
 
     const inf = m.inf && typeof m.inf === 'object' ? m.inf : null;
     const cyc = inf && inf.cyc && typeof inf.cyc === 'object' ? inf.cyc : null;
@@ -239,7 +250,7 @@
           <div>
             <h2>Stool consistency (Bristol)</h2>
             <div class="rpt-cons">${consRow(`Last ${D} days`, c)}${hasPrev ? consRow(`Previous ${PD}`, p) : ''}</div>
-            <div class="rpt-legend"><span><i style="background:#c56a2d"></i>Hard 1–2</span><span><i style="background:#7fa889"></i>Typical 3–4</span><span><i style="background:#9fb6cf"></i>Soft 5</span><span><i style="background:#1f5fa8"></i>Liquid 6–7</span></div>
+            <div class="rpt-legend"><span><i style="background:#c56a2d"></i>Hard 1–2</span><span><i style="background:#7fa889"></i>Typical 3–4</span><span><i style="background:#9fb6cf"></i>Soft 5</span><span><i style="background:#1f5fa8"></i>Liquid 6–7</span>${num(c.gas) || num(p.gas) ? '<span><i style="background:#d5dbe0"></i>Gas only</span>' : ''}</div>
           </div>
           <div>
             <h2>Red flags this period</h2>

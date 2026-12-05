@@ -7,7 +7,7 @@
  *
  * Every entry has an id, a `type`, a `ts` (ISO string) and createdAt/updatedAt.
  *
- *   'bm'    { bristol (1-7), pain (0-10), urgency (0-3), abnormalities: string[],
+ *   'bm'    { bristol (1-7, or 0 = gas only, no stool), pain (0-10), urgency (0-3), abnormalities: string[],
  *             color: string|null, notes }
  *   'meal'  { mealType, items: string[] (lowercase), tags: string[], portion, notes }
  *   'drink' { drink (DRINKS id), oz: number, notes }
@@ -15,6 +15,7 @@
  *             sleepQuality (1-5)|null, notes }  — one per day, id 'day-YYYY-MM-DD'
  *   'infusion' { med (INFUSION_MEDS id), medName (for 'other'), dose, location,
  *             nextDue: 'YYYY-MM-DD'|null, notes }
+ *   'cramp' { severity (0-10)|null, duration (minutes)|null, location|null, notes }
  */
 (function () {
   'use strict';
@@ -79,6 +80,14 @@
     7: '<path class="water" d="M6 26c6-6 14-8 26-6s18 6 30 2 22-6 32 0c4 3 0 8-8 8H14c-8 0-11-1-8-4z"/><circle cx="30" cy="16" r="2.5"/><circle cx="62" cy="15" r="2"/>'
   };
 
+  // A trip that was just gas counts as a bowel movement with Bristol type 0.
+  const GAS = 0;
+  const isStool = e => e.bristol >= 1;
+  BRISTOL_SVG[GAS] = '<g class="gas"><circle cx="28" cy="24" r="8"/><circle cx="48" cy="16" r="10"/><circle cx="70" cy="24" r="8"/></g>';
+  const typeLabel = n => (n === GAS ? 'Gas only' : `Type ${n}`);
+  const typePhrase = n => (n === GAS ? 'gas only' : `type ${n}`);
+  const typeName = n => (n === GAS ? 'No stool, just gas' : BRISTOL[n - 1].name);
+
   function bristolSvg(n) {
     return '<svg class="stool" viewBox="0 0 100 40" aria-hidden="true">' + BRISTOL_SVG[n] + '</svg>';
   }
@@ -139,6 +148,24 @@
   const STRESS = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
   const SLEEP_Q = ['Terrible', 'Poor', 'OK', 'Good', 'Great'];
 
+  const CRAMP_DURATIONS = [
+    { id: 5, label: 'A few min' },
+    { id: 15, label: '15 min' },
+    { id: 30, label: '30 min' },
+    { id: 60, label: '1 hour' },
+    { id: 120, label: '2+ hours' }
+  ];
+  const CRAMP_LOCATIONS = [
+    { id: 'lower_right', label: 'Lower right' },
+    { id: 'lower_left', label: 'Lower left' },
+    { id: 'lower_middle', label: 'Lower middle' },
+    { id: 'navel', label: 'Around belly button' },
+    { id: 'upper', label: 'Upper belly' },
+    { id: 'all_over', label: 'All over' }
+  ];
+  const CRAMP_LOC_BY_ID = Object.fromEntries(CRAMP_LOCATIONS.map(l => [l.id, l]));
+  const durationText = m => (m >= 120 ? '2+ hours' : m >= 60 ? '1 hour' : m ? `${m} min` : '');
+
   const INFUSION_MEDS = [
     { id: 'infliximab', label: 'Infliximab (Remicade, Inflectra…)' },
     { id: 'vedolizumab', label: 'Vedolizumab (Entyvio)' },
@@ -163,7 +190,8 @@
     meal: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg>',
     drink: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.5 16a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3L6 4zM6.7 10h10.6"/></svg>',
     day: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
-    infusion: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>'
+    infusion: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>',
+    cramp: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>'
   };
 
   // ---------- Storage ----------
@@ -352,16 +380,18 @@
     meal: $('#meal-form'),
     drink: $('#drink-form'),
     day: $('#day-form'),
-    infusion: $('#infusion-form')
+    infusion: $('#infusion-form'),
+    cramp: $('#cramp-form')
   };
   const TITLES = {
     bm: ['Log a bowel movement', 'Edit bowel movement'],
     meal: ['Log food', 'Edit food'],
     drink: ['Log a drink', 'Edit drink'],
     day: ['Daily check-in', 'Edit check-in'],
-    infusion: ['Log an infusion', 'Edit infusion']
+    infusion: ['Log an infusion', 'Edit infusion'],
+    cramp: ['Log cramping', 'Edit cramping']
   };
-  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion' };
+  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion', cramp: 'Save cramping' };
   let logType = 'bm';
   const form = forms.bm;
 
@@ -394,7 +424,7 @@
     f.reset();
     f.elements.id.value = '';
     setEditing(type, false);
-    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion })[type]();
+    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion, cramp: resetCramp })[type]();
   }
   const resetAllForms = () => Object.keys(forms).forEach(resetForm);
 
@@ -403,7 +433,7 @@
     if (!forms[type]) return;
     resetForm(type);
     forms[type].elements.id.value = entry.id;
-    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion })[type](entry);
+    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion, cramp: fillCramp })[type](entry);
     setEditing(type, true);
     setLogType(type);
   }
@@ -429,7 +459,7 @@
       endQuickMode();
       resetForm('bm');
       updateHeader();
-      if (NATIVE) NATIVE.quickDone(`Saved type ${data.bristol} at ${fmtTime(new Date(data.ts))}`);
+      if (NATIVE) NATIVE.quickDone(`Saved ${typePhrase(data.bristol)} at ${fmtTime(new Date(data.ts))}`);
       return true;
     }
     toast(wasEditing ? 'Changes saved' : msg);
@@ -462,12 +492,12 @@
   // --- Bowel movement ---
 
   function buildBmForm() {
-    $('#bristol-grid').innerHTML = BRISTOL.map(b => `
+    $('#bristol-grid').innerHTML = BRISTOL.concat([{ n: GAS, desc: 'Just gas, no stool' }]).map(b => `
       <label class="bristol-opt">
-        <input type="radio" name="bristol" value="${b.n}" aria-label="Type ${b.n}: ${esc(b.desc)}">
+        <input type="radio" name="bristol" value="${b.n}" aria-label="${typeLabel(b.n)}: ${esc(b.desc)}">
         <span class="bristol-card">
           ${bristolSvg(b.n)}
-          <span class="bt-num">Type ${b.n}</span>
+          <span class="bt-num">${typeLabel(b.n)}</span>
           <span class="bt-desc">${esc(b.desc)}</span>
         </span>
       </label>`).join('');
@@ -506,6 +536,7 @@
     const sel = form.querySelector('input[name="bristol"]:checked');
     const hint = $('#bristol-hint');
     if (!sel) { hint.textContent = 'Tap the type that best matches.'; return; }
+    if (Number(sel.value) === GAS) { hint.textContent = 'Gas only — counts as a bowel movement, with no stool type.'; return; }
     const b = BRISTOL[Number(sel.value) - 1];
     hint.textContent = `Type ${b.n} — ${b.name}. Usually considered: ${b.group.toLowerCase()}.`;
   }
@@ -873,13 +904,16 @@
     { id: 'mucus', label: 'Mucus' }
   ];
   const SHORT_NAMES = ['Hard lumps', 'Lumpy sausage', 'Cracked sausage', 'Smooth snake', 'Soft blobs', 'Mushy', 'Watery'];
+  const Q_GAS = 8; // the quick picker's value for "gas only" (0 means nothing picked)
+  const shortName = n => (n === GAS || n === Q_GAS ? 'Gas only' : SHORT_NAMES[n - 1]);
   const ICON = {
     bowel: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
     food: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg>',
     drink: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>',
     mood: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
-    infusion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>'
+    infusion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>',
+    cramp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>'
   };
 
   let selDay = dayKey(new Date());
@@ -953,13 +987,16 @@
           ${status ? `<span class="status-pill ${status[0]}">${status[1]}</span>` : ''}
         </div>
         <div class="bm-count">Bowel movements <b>${bms.length}</b> ${isToday(selDay) ? 'today' : 'this day'}</div>
-        <p class="bm-last">${last ? `Last: ${esc(fmtTime(new Date(last.ts)))} · <span>Type ${last.bristol}</span>` : 'None logged yet'}</p>
+        <p class="bm-last">${last ? `Last: ${esc(fmtTime(new Date(last.ts)))} · <span>${typeLabel(last.bristol)}</span>` : 'None logged yet'}</p>
 
         <div class="qtypes" role="group" aria-label="Bristol type">
           ${BRISTOL.map(b => `
             <button type="button" class="qtype" data-qtype="${b.n}" aria-pressed="${quick.type === b.n}" aria-label="Type ${b.n}: ${esc(b.desc)}">
               <span class="qicon">${bristolSvg(b.n)}</span><small>${SHORT_NAMES[b.n - 1]}</small>
             </button>`).join('')}
+            <button type="button" class="qtype" data-qtype="${Q_GAS}" aria-pressed="${quick.type === Q_GAS}" aria-label="Gas only, no stool">
+              <span class="qicon">${bristolSvg(GAS)}</span><small>Gas only</small>
+            </button>
         </div>
 
         <p class="qdetails-label">Additional details <span>(optional)</span></p>
@@ -969,11 +1006,13 @@
         <label class="qpain">Pain <input type="range" min="0" max="10" step="1" value="${quick.pain}" id="q-pain" aria-label="Pain 0 to 10"><output id="q-pain-out">${quick.pain} · ${PAIN_WORDS[quick.pain]}</output></label>
         ${isToday(selDay) ? '' : `<p class="past-note">Logging for ${esc(d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))} at ${esc(fmtTime(when))}. Use More details to change the time.</p>`}
         <div class="qlog">
-          <span class="qsel">${quick.type ? `<b>Type ${quick.type}</b> · ${SHORT_NAMES[quick.type - 1]}` : 'Pick a type'}</span>
+          <span class="qsel">${quick.type === Q_GAS ? '<b>Gas only</b> · no stool' : quick.type ? `<b>Type ${quick.type}</b> · ${SHORT_NAMES[quick.type - 1]}` : 'Pick a type'}</span>
           <button type="button" class="link" id="q-more">More details</button>
           <button type="button" class="btn-log" id="q-log" ${quick.type ? '' : 'disabled'}>+ Log</button>
         </div>
       </div>
+
+      ${crampCard()}
 
       <div class="card">
         <div class="card-head"><span class="card-icon food">${ICON.food}</span><h3>Food</h3><span class="muted">${plural(meals.length, 'meal')}</span></div>
@@ -1004,6 +1043,21 @@
         <div class="card-head"><span class="card-icon">${ICON.list}</span><h3>Day log</h3></div>
         ${dayTimeline()}
       </div>`;
+  }
+
+  function crampCard() {
+    const cramps = entriesOnDay(selDay, 'cramp');
+    const last = cramps[cramps.length - 1];
+    return `<div class="card">
+      <div class="card-head"><span class="card-icon cramp">${ICON.cramp}</span><h3>Cramping</h3>${cramps.length ? `<span class="muted">${plural(cramps.length, 'episode')}</span>` : ''}</div>
+      ${last ? `<p class="muted">Last: ${esc(fmtTime(new Date(last.ts)))}${last.severity != null ? ` · severity ${last.severity}/10` : ''}</p>` : '<p class="muted">Tap how bad it is to log cramping now.</p>'}
+      <div class="row-actions">
+        <button type="button" class="chip-btn" data-cramp="3">Mild</button>
+        <button type="button" class="chip-btn" data-cramp="5">Moderate</button>
+        <button type="button" class="chip-btn" data-cramp="8">Severe</button>
+        <button type="button" class="chip-btn accent" data-open="cramp">Details…</button>
+      </div>
+    </div>`;
   }
 
   function infusionCard() {
@@ -1039,9 +1093,10 @@
       if (e.type === 'bm') {
         const extra = [e.pain ? `pain ${e.pain}` : '', e.urgency >= 2 ? URGENCY[e.urgency].toLowerCase() : '',
           ...(e.abnormalities || []).map(a => ABN_BY_ID[a] ? ABN_BY_ID[a].label.toLowerCase() : '')].filter(Boolean);
-        text = `<b>Type ${e.bristol}</b> · ${SHORT_NAMES[e.bristol - 1]}${extra.length ? ` · ${esc(extra.join(', '))}` : ''}`;
+        text = `<b>${typeLabel(e.bristol)}</b>${isStool(e) ? ` · ${SHORT_NAMES[e.bristol - 1]}` : ''}${extra.length ? ` · ${esc(extra.join(', '))}` : ''}`;
       } else if (e.type === 'meal') text = `<b>${esc((MEAL_BY_ID[e.mealType] || MEAL_BY_ID.snack).label)}</b> · ${esc((e.items || []).join(', '))}`;
       else if (e.type === 'infusion') text = `<b>Infusion</b> · ${esc(infName(e))}${e.dose ? ` · ${esc(e.dose)}` : ''}`;
+      else if (e.type === 'cramp') text = `<b>Cramping</b>${e.severity != null ? ` · ${e.severity}/10` : ''}${e.duration ? ` · ${esc(durationText(e.duration))}` : ''}`;
       else text = `<b>${esc((DRINK_BY_ID[e.drink] || DRINK_BY_ID.other).label)}</b> · ${round1(e.oz || 0)} oz`;
       return `<li><span class="t">${esc(fmtTime(new Date(e.ts)))}</span><button type="button" data-edit="${esc(e.id)}">${text}</button></li>`;
     }).join('')}</ul>`;
@@ -1052,7 +1107,7 @@
     return {
       type: 'bm',
       ts: timeOnSelDay().toISOString(),
-      bristol: quick.type,
+      bristol: quick.type === Q_GAS ? GAS : quick.type,
       pain: quick.pain,
       urgency,
       abnormalities: Q_DETAILS.filter(q => !q.urgency && quick.details.has(q.id)).map(q => q.id),
@@ -1077,6 +1132,7 @@
       if (type === 'meal') { $('#f-meal-when').value = when; setRadio(forms.meal, 'mealType', defaultMealType(timeOnSelDay())); }
       if (type === 'drink') $('#f-drink-when').value = when;
       if (type === 'infusion') $('#f-inf-when').value = when;
+      if (type === 'cramp') $('#f-cramp-when').value = when;
       if (type === 'day') loadDay(selDay);
     }
     setLogType(type);
@@ -1120,14 +1176,14 @@
       if (ev.target.closest('#q-log')) {
         if (!quick.type) return;
         const data = quickEntry();
-        if (addEntry(data, `Logged type ${data.bristol} at ${fmtTime(new Date(data.ts))}`)) { resetQuick(); renderToday(); }
+        if (addEntry(data, `Logged ${typePhrase(data.bristol)} at ${fmtTime(new Date(data.ts))}`)) { resetQuick(); renderToday(); }
         return;
       }
       if (ev.target.closest('#q-more')) {
         const data = quickEntry();
         openLog('bm');
         $('#f-when').value = toLocalInput(new Date(data.ts));
-        if (data.bristol) setRadio(form, 'bristol', data.bristol);
+        if (quick.type) setRadio(form, 'bristol', data.bristol);
         $('#f-pain').value = data.pain;
         setRadio(form, 'urgency', data.urgency);
         data.abnormalities.forEach(a => { const cb = form.querySelector(`input[name="abn"][value="${a}"]`); if (cb) cb.checked = true; });
@@ -1137,6 +1193,12 @@
       }
       const open = ev.target.closest('[data-open]');
       if (open) return openLog(open.dataset.open);
+      const cramp = ev.target.closest('[data-cramp]');
+      if (cramp) {
+        const sev = Number(cramp.dataset.cramp);
+        return addEntry({ type: 'cramp', ts: timeOnSelDay().toISOString(), severity: sev, duration: null, location: null, notes: '' },
+          `Cramping logged (${sev}/10)`);
+      }
       const water = ev.target.closest('[data-water]');
       if (water) {
         const oz = Number(water.dataset.water);
@@ -1164,6 +1226,55 @@
       $('#q-pain-out').textContent = `${quick.pain} · ${PAIN_WORDS[quick.pain]}`;
     });
   }
+
+  // --- Cramping ---
+
+  function updateCrampOut() {
+    const v = Number($('#f-cramp-sev').value);
+    $('#cramp-sev-out').textContent = `${v} · ${PAIN_WORDS[v]}`;
+  }
+
+  function buildCrampForm() {
+    const f = forms.cramp;
+    $('#cramp-dur-group').innerHTML = radios('crampDur', CRAMP_DURATIONS, null);
+    $('#cramp-loc-group').innerHTML = radios('crampLoc', CRAMP_LOCATIONS, null);
+    makeDeselectable($$('#cramp-dur-group input, #cramp-loc-group input'));
+    $('#f-cramp-sev').addEventListener('input', updateCrampOut);
+    f.addEventListener('submit', onSubmitCramp);
+  }
+
+  function resetCramp() {
+    $('#f-cramp-when').value = toLocalInput(new Date());
+    $('#f-cramp-sev').value = 5;
+    updateCrampOut();
+  }
+
+  function fillCramp(entry) {
+    $('#f-cramp-when').value = toLocalInput(new Date(entry.ts));
+    $('#f-cramp-sev').value = entry.severity ?? 5;
+    setRadio(forms.cramp, 'crampDur', entry.duration);
+    setRadio(forms.cramp, 'crampLoc', entry.location);
+    $('#f-cramp-notes').value = entry.notes || '';
+    updateCrampOut();
+  }
+
+  function onSubmitCramp(ev) {
+    ev.preventDefault();
+    const f = forms.cramp;
+    const when = readWhen($('#f-cramp-when'));
+    if (!when) return;
+    const dur = checkedVal(f, 'crampDur');
+    saveEntry(f, {
+      type: 'cramp',
+      ts: when.toISOString(),
+      severity: Number($('#f-cramp-sev').value),
+      duration: dur ? Number(dur) : null,
+      location: checkedVal(f, 'crampLoc') || null,
+      notes: $('#f-cramp-notes').value.trim()
+    }, 'Cramping saved');
+  }
+
+  const crampEntries = () => entriesOf('cramp');
 
   // --- Infusion ---
 
@@ -1314,7 +1425,7 @@
     const list = $('#history-list');
     const entries = store.entries
       .filter(e => historyFilter === 'all' || e.type === historyFilter)
-      .filter(e => ['bm', 'meal', 'drink', 'day', 'infusion'].includes(e.type))
+      .filter(e => ['bm', 'meal', 'drink', 'day', 'infusion', 'cramp'].includes(e.type))
       .sort(byNewest);
     if (!entries.length) {
       list.innerHTML = `<div class="empty"><p>${historyFilter === 'all' ? 'No entries yet.' : 'Nothing of this kind logged yet.'}</p><button class="btn btn-primary" data-goto="today">Log something</button></div>`;
@@ -1351,6 +1462,7 @@
     if (e.type === 'drink') return drinkHtml(e);
     if (e.type === 'day') return dayHtml(e);
     if (e.type === 'infusion') return infusionHtml(e);
+    if (e.type === 'cramp') return crampHtml(e);
     return bmHtml(e, hasFood);
   }
 
@@ -1368,7 +1480,6 @@
   }
 
   function bmHtml(e, hasFood) {
-    const b = BRISTOL[e.bristol - 1];
     const tags = [];
     (e.abnormalities || []).forEach(a => {
       const def = ABN_BY_ID[a];
@@ -1386,7 +1497,7 @@
       const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4} more` : '');
       before = `<span class="entry-food">${names.length ? `Ate before: ${esc(shown)}` : 'Nothing logged in the hours before'}</span>`;
     }
-    return entryShell(e, bristolSvg(e.bristol), `Type ${e.bristol} · ${b.name}`,
+    return entryShell(e, bristolSvg(e.bristol), isStool(e) ? `Type ${e.bristol} · ${typeName(e.bristol)}` : 'Gas only · no stool',
       `<span class="entry-meta">${meta.join(' · ')}</span>
        ${tags.length ? `<span class="tags">${tags.join('')}</span>` : ''}${before}`,
       fmtTime(new Date(e.ts)));
@@ -1403,6 +1514,12 @@
   function drinkHtml(e) {
     const d = DRINK_BY_ID[e.drink] || DRINK_BY_ID.other;
     return entryShell(e, ICONS.drink, `${d.label} · ${round1(e.oz || 0)} oz`, '', fmtTime(new Date(e.ts)));
+  }
+
+  function crampHtml(e) {
+    const bits = [e.severity != null ? `Severity ${e.severity}/10` : '', durationText(e.duration),
+      e.location && CRAMP_LOC_BY_ID[e.location] ? CRAMP_LOC_BY_ID[e.location].label : ''].filter(Boolean);
+    return entryShell(e, ICONS.cramp, 'Cramping', `<span class="entry-meta">${esc(bits.join(' · '))}</span>`, fmtTime(new Date(e.ts)));
   }
 
   function infusionHtml(e) {
@@ -1468,6 +1585,10 @@
       buckets.push(b); byKey[b.key] = b;
     }
     const inRange = bmEntries().filter(e => new Date(e.ts) >= start);
+    crampEntries().filter(e => new Date(e.ts) >= start).forEach(e => {
+      const b = byKey[dayKey(new Date(e.ts))];
+      if (b) (b.cramps = b.cramps || []).push(e);
+    });
     inRange.forEach(e => {
       const b = byKey[dayKey(new Date(e.ts))];
       if (b) b.items.push(e);
@@ -1476,7 +1597,8 @@
       b.count = b.items.length;
       b.avgPain = b.count ? round1(b.items.reduce((s, e) => s + (e.pain || 0), 0) / b.count) : null;
       b.maxPain = b.count ? Math.max(...b.items.map(e => e.pain || 0)) : null;
-      b.avgBristol = b.count ? round1(b.items.reduce((s, e) => s + e.bristol, 0) / b.count) : null;
+      const stool = b.items.filter(isStool);
+      b.avgBristol = stool.length ? round1(stool.reduce((s, e) => s + e.bristol, 0) / stool.length) : null;
       b.blood = b.items.some(hasBlood);
     });
     return { buckets, entries: inRange };
@@ -1500,13 +1622,15 @@
     const multiDay = D > 1;
     const avgPerDay = round1(n / D);
     const maxInDay = Math.max(...buckets.map(b => b.count));
-    const avgBristol = round1(entries.reduce((s, e) => s + e.bristol, 0) / n);
+    const stoolEntries = entries.filter(isStool);
+    const gasCount = n - stoolEntries.length;
+    const avgBristol = stoolEntries.length ? round1(stoolEntries.reduce((s, e) => s + e.bristol, 0) / stoolEntries.length) : '–';
     const avgPain = round1(entries.reduce((s, e) => s + (e.pain || 0), 0) / n);
     const maxPain = Math.max(...entries.map(e => e.pain || 0));
     const typeCounts = [0, 0, 0, 0, 0, 0, 0];
-    entries.forEach(e => typeCounts[e.bristol - 1]++);
-    const mode = typeCounts.indexOf(Math.max(...typeCounts)) + 1;
-    const looseShare = Math.round(100 * entries.filter(e => e.bristol >= 6).length / n);
+    stoolEntries.forEach(e => typeCounts[e.bristol - 1]++);
+    const mode = stoolEntries.length ? typeCounts.indexOf(Math.max(...typeCounts)) + 1 : '–';
+    const looseShare = stoolEntries.length ? Math.round(100 * entries.filter(e => e.bristol >= 6).length / stoolEntries.length) : 0;
 
     // Count of days on which at least one entry matches.
     const daysWith = pred => buckets.filter(b => b.items.some(pred)).length;
@@ -1523,7 +1647,8 @@
       { label: 'Urgent / accident', count: daysWith(e => e.urgency >= 2) },
       { label: 'Accident', count: daysWith(e => e.urgency === 3) },
       { label: 'Loose (type 6–7)', count: daysWith(e => e.bristol >= 6) },
-      { label: 'Hard (type 1–2)', count: daysWith(e => e.bristol <= 2) },
+      { label: 'Hard (type 1–2)', count: daysWith(e => isStool(e) && e.bristol <= 2) },
+      { label: 'Gas only', count: daysWith(e => e.bristol === GAS) },
       { label: 'No BM that day', count: buckets.filter(b => !b.count).length }
     ];
     const typeDayRows = BRISTOL.map(b => ({ label: `${b.n} · ${b.short || b.name}`, count: daysWith(e => e.bristol === b.n) }));
@@ -1557,6 +1682,19 @@
       ${multiDay ? calendarCard(buckets) : ''}
 
       ${(() => {
+        const cr = buckets.flatMap(b => b.cramps || []);
+        if (!cr.length) return '';
+        const rated = cr.filter(e => e.severity != null);
+        const avg = rated.length ? round1(rated.reduce((s, e) => s + e.severity, 0) / rated.length) : '–';
+        const locs = CRAMP_LOCATIONS.map(l => ({ label: l.label, count: cr.filter(e => e.location === l.id).length })).filter(l => l.count);
+        return `<div class="card">
+          <div class="card-head"><span class="card-icon cramp">${ICON.cramp}</span><h3>Cramping</h3></div>
+          <div class="cramp-sum"><b>${cr.length}</b><span class="muted">${plural(cr.length, 'episode')} on ${plural(buckets.filter(b => (b.cramps || []).length).length, 'day')} · average severity ${avg}/10 · worst ${rated.length ? Math.max(...rated.map(e => e.severity)) : '–'}/10</span></div>
+          ${locs.length ? `<h4 class="subhead">Where</h4>${hbars(locs)}` : ''}
+        </div>`;
+      })()}
+
+      ${(() => {
         const c = infusionCycles();
         if (!c) return '';
         return `<div class="card">
@@ -1586,11 +1724,11 @@
         <h3>Bristol type mix</h3>
         ${(() => {
           const g = [['Hard (1–2)', typeCounts[0] + typeCounts[1], 'var(--series-hard)'], ['Typical (3–4)', typeCounts[2] + typeCounts[3], 'var(--series-typical)'], ['Loose (5–7)', typeCounts[4] + typeCounts[5] + typeCounts[6], 'var(--series-loose)']];
-          return `<div class="stack-bar">${g.filter(x => x[1]).map(x => `<span style="width:${100 * x[1] / n}%;background:${x[2]}" title="${x[0]}: ${x[1]}"></span>`).join('')}</div>
-            <div class="stack-legend">${g.map(x => `<span><i style="background:${x[2]}"></i>${x[0]}: ${Math.round(100 * x[1] / n)}%</span>`).join('')}</div>`;
+          return `<div class="stack-bar">${g.filter(x => x[1]).map(x => `<span style="width:${100 * x[1] / (stoolEntries.length || 1)}%;background:${x[2]}" title="${x[0]}: ${x[1]}"></span>`).join('')}</div>
+            <div class="stack-legend">${g.map(x => `<span><i style="background:${x[2]}"></i>${x[0]}: ${Math.round(100 * x[1] / (stoolEntries.length || 1))}%</span>`).join('')}</div>${gasCount ? `<p class="hint" style="margin-top:6px">Plus ${plural(gasCount, 'gas-only trip')} (no stool).</p>` : ''}`;
         })()}
         <p class="hint card-hint" style="margin-top:12px">Number of bowel movements of each type.</p>
-        ${hbars(BRISTOL.map((b, i) => ({ label: `${b.n} · ${b.short || b.name}`, count: typeCounts[i] })))}
+        ${hbars(BRISTOL.map((b, i) => ({ label: `${b.n} · ${b.short || b.name}`, count: typeCounts[i] })).concat(gasCount ? [{ label: 'Gas only', count: gasCount }] : []))}
       </div>
 
       <div class="card">
@@ -1693,11 +1831,18 @@
     { id: 'bms', label: 'Bowel movements' },
     { id: 'pain', label: 'Pain' },
     { id: 'loose', label: 'Loose' },
+    { id: 'cramp', label: 'Cramping' },
     { id: 'blood', label: 'Blood', flag: true }
   ];
   let calMode = 'bms';
 
   function calLevel(b) {
+    if (calMode === 'cramp') {
+      const c = b.cramps || [];
+      if (!c.length) return '';
+      const worst = Math.max(...c.map(e => e.severity || 0));
+      return 'l' + (worst >= 7 ? 4 : worst >= 5 ? 3 : worst >= 3 ? 2 : 1);
+    }
     if (!b.count) return '';
     if (calMode === 'blood') return b.blood ? 'flag' : '';
     const v = calMode === 'bms' ? b.count : calMode === 'pain' ? b.maxPain : b.items.filter(e => e.bristol >= 6).length;
@@ -1724,7 +1869,8 @@
           ${'<span class="cal-cell out"></span>'.repeat(pad)}
           ${days.map(b => {
             const pain = b.count ? `, max pain ${b.maxPain}` : '';
-            const tip = `${fmtShortDate(b.date)}: ${plural(b.count, 'BM')}${pain}${b.blood ? ', blood' : ''}`;
+            const cr = (b.cramps || []).length;
+            const tip = `${fmtShortDate(b.date)}: ${plural(b.count, 'BM')}${pain}${b.blood ? ', blood' : ''}${cr ? `, ${plural(cr, 'cramping episode')}` : ''}`;
             return `<span class="cal-cell ${calLevel(b)}" title="${esc(tip)}" aria-label="${esc(tip)}">${b.date.getDate()}</span>`;
           }).join('')}
         </div>
@@ -1883,7 +2029,7 @@
       const cross = svg.querySelector('.hover-line');
       if (cross) { cross.setAttribute('x1', t.dataset.x); cross.setAttribute('x2', t.dataset.x); cross.setAttribute('visibility', 'visible'); }
       if (kind === 'count' || kind === 'countline') {
-        lines.push(`${b.count} BM${b.count === 1 ? '' : 's'}${b.count ? ` · avg type ${b.avgBristol}` : ''}`);
+        lines.push(`${b.count} BM${b.count === 1 ? '' : 's'}${b.avgBristol != null ? ` · avg type ${b.avgBristol}` : ''}`);
         if (b.blood) lines.push('Blood noted');
         if (entriesOf('infusion').some(e => dayKey(new Date(e.ts)) === b.key)) lines.push('Infusion');
       } else {
@@ -2185,6 +2331,9 @@
 
   function periodStats(buckets) {
     const items = buckets.flatMap(b => b.items);
+    const keys = new Set(buckets.map(b => b.key));
+    const cramps = crampEntries().filter(e => keys.has(dayKey(new Date(e.ts))));
+    const rated = cramps.filter(e => e.severity != null);
     const D = buckets.length;
     const has = id => e => (e.abnormalities || []).includes(id);
     const daysWith = pred => buckets.filter(b => b.items.some(pred)).length;
@@ -2208,10 +2357,15 @@
       mucus: items.filter(has('mucus')).length,
       black: items.filter(has('black_tarry')).length,
       pus: items.filter(has('pus')).length,
-      hard: items.filter(e => e.bristol <= 2).length,
+      hard: items.filter(e => isStool(e) && e.bristol <= 2).length,
+      gas: items.filter(e => e.bristol === GAS).length,
       typical: items.filter(e => e.bristol === 3 || e.bristol === 4).length,
       soft: items.filter(e => e.bristol === 5).length,
-      loose: items.filter(e => e.bristol >= 6).length
+      loose: items.filter(e => e.bristol >= 6).length,
+      cramps: cramps.length,
+      crampDays: new Set(cramps.map(e => dayKey(new Date(e.ts)))).size,
+      crampAvg: rated.length ? r2(rated.reduce((s, e) => s + e.severity, 0) / rated.length) : 0,
+      crampSevere: rated.filter(e => e.severity >= 7).length
     };
   }
 
@@ -2425,6 +2579,8 @@
           if (bad && r() < (flare ? 0.45 : 0.15)) abn.push(r() < 0.75 ? 'blood_bright' : 'blood_dark');
           if (bad && r() < 0.5) abn.push('mucus');
           if (flare && k === 0 && r() < 0.3) add({ type: 'bm', ts: iso(base + (2 + r() * 3) * H), bristol: 6 + Math.floor(r() * 2), pain: 5, urgency: 2, abnormalities: [], color: null });
+          if (r() < (flare ? 0.25 : 0.08)) add({ type: 'bm', ts: iso(t - 0.7 * H), bristol: GAS, pain: flare ? 3 : 1, urgency: flare ? 2 : 1, abnormalities: [], color: null });
+          if (bad && r() < 0.6) add({ type: 'cramp', ts: iso(t - 0.4 * H), severity: 4 + Math.floor(r() * 5), duration: [15, 30, 60][Math.floor(r() * 3)], location: r() < 0.65 ? 'lower_right' : 'navel' });
           add({ type: 'bm', ts: iso(t), bristol: bad ? 6 + Math.floor(r() * 2) : 3 + Math.floor(r() * 2), pain: bad ? 4 + Math.floor(r() * 4) : Math.floor(r() * 3),
             urgency: bad ? 2 + (r() < 0.1 ? 1 : 0) : 0, abnormalities: abn, color: null });
         }
@@ -2501,10 +2657,10 @@
   }
 
   function renderSettings() {
-    const counts = ['bm', 'meal', 'drink', 'day', 'infusion'].map(t => entriesOf(t).length);
+    const counts = ['bm', 'meal', 'drink', 'day', 'infusion', 'cramp'].map(t => entriesOf(t).length);
     const all = store.entries.slice().sort(byNewest);
     $('#data-summary').textContent = all.length
-      ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins, ${counts[4]} infusions — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
+      ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins, ${counts[4]} infusions, ${counts[5]} cramping episodes — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
       : 'No entries yet.';
     const w = getWindow();
     $('#f-win-start').value = w.start;
@@ -2533,8 +2689,9 @@
   function exportCsv() {
     const header = ['type', 'date', 'time', 'bristol_type', 'bristol_description', 'pain_0_10', 'urgency', 'abnormalities', 'color',
       'meal', 'foods', 'food_tags', 'portion', 'drink', 'amount_oz', 'stress_1_5', 'sleep_hours', 'sleep_quality_1_5',
-      'infusion_medication', 'infusion_dose', 'infusion_location', 'next_infusion_due', 'notes'];
-    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in', infusion: 'infusion' };
+      'infusion_medication', 'infusion_dose', 'infusion_location', 'next_infusion_due',
+      'cramp_severity_0_10', 'cramp_duration_min', 'cramp_location', 'notes'];
+    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in', infusion: 'infusion', cramp: 'cramping' };
     const rows = store.entries.filter(e => TYPE_NAMES[e.type]).sort((a, b) => a.ts.localeCompare(b.ts)).map(e => {
       const d = new Date(e.ts);
       const row = {
@@ -2544,7 +2701,7 @@
         notes: e.notes
       };
       if (e.type === 'bm') Object.assign(row, {
-        bristol_type: e.bristol, bristol_description: BRISTOL[e.bristol - 1].desc, pain_0_10: e.pain,
+        bristol_type: isStool(e) ? e.bristol : 'gas only', bristol_description: isStool(e) ? BRISTOL[e.bristol - 1].desc : 'Just gas, no stool', pain_0_10: e.pain,
         urgency: URGENCY[e.urgency || 0],
         abnormalities: (e.abnormalities || []).map(a => ABN_BY_ID[a] ? ABN_BY_ID[a].label : a).join('; '),
         color: e.color && COLOR_BY_ID[e.color] ? COLOR_BY_ID[e.color].label : ''
@@ -2555,6 +2712,7 @@
       });
       if (e.type === 'drink') Object.assign(row, { drink: (DRINK_BY_ID[e.drink] || {}).label, amount_oz: e.oz });
       if (e.type === 'day') Object.assign(row, { stress_1_5: e.stress, sleep_hours: e.sleepHours, sleep_quality_1_5: e.sleepQuality });
+      if (e.type === 'cramp') Object.assign(row, { cramp_severity_0_10: e.severity, cramp_duration_min: e.duration, cramp_location: e.location && CRAMP_LOC_BY_ID[e.location] ? CRAMP_LOC_BY_ID[e.location].label : '' });
       if (e.type === 'infusion') Object.assign(row, { infusion_medication: infName(e), infusion_dose: e.dose, infusion_location: e.location, next_infusion_due: e.nextDue || '' });
       return header.map(h => csvCell(row[h])).join(',');
     });
@@ -2563,11 +2721,12 @@
 
   function isValidEntry(e) {
     if (!e || typeof e.id !== 'string' || typeof e.type !== 'string' || typeof e.ts !== 'string' || isNaN(new Date(e.ts))) return false;
-    if (e.type === 'bm') return Number.isInteger(e.bristol) && e.bristol >= 1 && e.bristol <= 7;
+    if (e.type === 'bm') return Number.isInteger(e.bristol) && e.bristol >= GAS && e.bristol <= 7;
     if (e.type === 'meal') return Array.isArray(e.items);
     if (e.type === 'drink') return typeof e.drink === 'string';
     if (e.type === 'day') return typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
     if (e.type === 'infusion') return typeof e.med === 'string';
+    if (e.type === 'cramp') return e.severity == null || (Number.isInteger(e.severity) && e.severity >= 0 && e.severity <= 10);
     return true; // unknown future types are kept as-is
   }
 
@@ -2640,6 +2799,7 @@
     showView('log');
     $('#f-when').value = toLocalInput(when);
     if (n >= 1 && n <= 7) setRadio(form, 'bristol', n);
+    if (n === Q_GAS) setRadio(form, 'bristol', GAS);
     $('#f-pain').value = Math.min(10, Math.max(0, Number(pain) || 0));
     setRadio(form, 'urgency', [0, 1, 2, 3].includes(Number(urgency)) ? Number(urgency) : 0);
     String(abnormalities || '').split(',').filter(Boolean).forEach(a => {
@@ -2652,7 +2812,7 @@
     updateBeforeFood();
     quickMode = true;
     const banner = $('#quick-banner');
-    banner.innerHTML = `<b>${n >= 1 && n <= 7 ? `Type ${n} at ` : 'At '}${esc(fmtTime(when))}</b> — add any details, then Save.`;
+    banner.innerHTML = `<b>${n >= 1 && n <= 7 ? `Type ${n} at ` : n === Q_GAS ? 'Gas only at ' : 'At '}${esc(fmtTime(when))}</b> — add any details, then Save.`;
     banner.classList.remove('hidden');
     $('.btn-cancel', form).classList.remove('hidden');
     $('#f-pain').closest('.field').scrollIntoView({ block: 'start' });
@@ -2699,6 +2859,7 @@
     buildDrinkForm();
     buildDayForm();
     buildInfusionForm();
+    buildCrampForm();
     drawInfSchedule = buildInfSchedule();
     buildRangeGroup();
     buildThemeGroup();

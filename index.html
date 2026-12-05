@@ -35,6 +35,7 @@
           <button type="button" role="menuitem" data-add="meal">Food</button>
           <button type="button" role="menuitem" data-add="drink">Drink</button>
           <button type="button" role="menuitem" data-add="day">Daily check-in</button>
+          <button type="button" role="menuitem" data-add="cramp">Cramping</button>
           <button type="button" role="menuitem" data-add="infusion">Infusion</button>
         </div>
       </div>
@@ -52,6 +53,7 @@
         <label><input type="radio" name="logtype" value="meal"><span>Food</span></label>
         <label><input type="radio" name="logtype" value="drink"><span>Drink</span></label>
         <label><input type="radio" name="logtype" value="day"><span>Check-in</span></label>
+        <label><input type="radio" name="logtype" value="cramp"><span>Cramping</span></label>
         <label><input type="radio" name="logtype" value="infusion"><span>Infusion</span></label>
       </div>
       <h2 id="log-title" class="view-title">Log a bowel movement</h2>
@@ -199,6 +201,46 @@
         </div>
       </form>
 
+      <!-- Cramping -->
+      <form id="cramp-form" class="log-form hidden" data-type="cramp" novalidate>
+        <input type="hidden" name="id">
+
+        <div class="field">
+          <label for="f-cramp-when" class="label">When did it start?</label>
+          <div class="row">
+            <input id="f-cramp-when" type="datetime-local" required>
+            <button type="button" class="btn btn-ghost btn-now" data-for="f-cramp-when">Now</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-cramp-sev" class="label">How bad? <output id="cramp-sev-out" for="f-cramp-sev" class="pain-out">5 · Moderate</output></label>
+          <input id="f-cramp-sev" type="range" min="0" max="10" step="1" value="5">
+          <div class="scale-ends"><span>0 barely</span><span>10 worst</span></div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">How long? <span class="opt">optional</span></legend>
+          <div class="segmented" id="cramp-dur-group"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Where? <span class="opt">optional</span></legend>
+          <div class="chips" id="cramp-loc-group"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="f-cramp-notes" class="label">Notes <span class="opt">optional</span></label>
+          <textarea id="f-cramp-notes" rows="2" placeholder="Came in waves, eased after a bowel movement, woke me up…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-save">Save cramping</button>
+          <button type="button" class="btn btn-ghost btn-cancel hidden">Cancel</button>
+          <button type="button" class="btn btn-danger btn-delete hidden">Delete</button>
+        </div>
+      </form>
+
       <!-- Infusion -->
       <form id="infusion-form" class="log-form hidden" data-type="infusion" novalidate>
         <input type="hidden" name="id">
@@ -304,6 +346,7 @@
         <label><input type="radio" name="hfilter" value="meal"><span>Food</span></label>
         <label><input type="radio" name="hfilter" value="drink"><span>Drinks</span></label>
         <label><input type="radio" name="hfilter" value="day"><span>Check-ins</span></label>
+        <label><input type="radio" name="hfilter" value="cramp"><span>Cramping</span></label>
         <label><input type="radio" name="hfilter" value="infusion"><span>Infusions</span></label>
       </div>
       <div id="history-list"></div>

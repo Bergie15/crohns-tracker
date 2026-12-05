@@ -1,6 +1,6 @@
 # Gut Log (crohns-tracker)
 
-A private tracker for Crohn's symptoms: log bowel movements on the **Bristol stool scale** with pain, urgency, blood and other symptoms, plus **food, drinks, stress, sleep and infusions**. It shows trends, flags foods that tend to come before bad days, and makes a one-page report for your doctor.
+A private tracker for Crohn's symptoms: log bowel movements on the **Bristol stool scale** with pain, urgency, blood and other symptoms, plus gas-only trips, **cramping, food, drinks, stress, sleep and infusions**. It shows trends, flags foods that tend to come before bad days, and makes a one-page report for your doctor.
 
 **Private by design:** all data stays on your device. Nothing is uploaded.
 
@@ -15,7 +15,7 @@ The Android app and the web app keep separate data. Move entries between them wi
 
 | Tab | |
 |---|---|
-| **Today** | Tap a Bristol type, add details (urgency, blood, mucus, pain) and **Log**; plus the day's food, fluids, stress/sleep check-in and next infusion. **+** opens full forms (food, drink, check-in, infusion) |
+| **Today** | Tap a Bristol type (or **Gas only**, which counts as a bowel movement), add details (urgency, blood, mucus, pain) and **Log**; one-tap **cramping** (mild/moderate/severe); plus the day's food, fluids, stress/sleep check-in and next infusion. **+** opens full forms (food, drink, check-in, cramping, infusion) |
 | **History** | Everything by day; tap to edit or delete |
 | **Insights** | Totals for urgency, blood and mucus, trend line, symptom calendar, infusion-cycle comparison, and the **doctor report** |
 | **Triggers** | Foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections |
@@ -23,7 +23,7 @@ The Android app and the web app keep separate data. Move entries between them wi
 
 **Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF. Or **share it as a link**: the report travels inside the link (optionally locked with a passcode), opens in any browser via `share.html`, and is never stored on a server.
 
-**Android widget:** the whole stool log form on your home screen (type, pain, urgency, blood, symptoms, color), timed when you tap **Log ✓**. The app never has to open.
+**Android widget:** the whole stool log form on your home screen (type or gas only, pain, urgency, blood, symptoms, color), timed when you tap **Log ✓**, plus a **Cramp** button that logs cramping using the pain row as severity. The app never has to open.
 
 ## How it's built
 
