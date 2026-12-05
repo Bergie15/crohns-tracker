@@ -52,6 +52,19 @@ jobs:
             exit 1
           fi
 
+      # The app is the bundled web app; make sure it actually made it in.
+      - name: Check the web app is bundled
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          for f in index.html js/app.js js/report.js css/styles.css manifest.webmanifest; do
+            if ! unzip -l "$apk" | grep -q " assets/$f$"; then
+              echo "::error title=Missing from the app::assets/$f is not in $apk"
+              exit 1
+            fi
+          done
+          echo "Web app files are in the APK:"
+          unzip -l "$apk" | grep " assets/" | head -20
+
       # Release builds are signed with the same key every time so updates
       # install over the old version without losing data. The key is kept
       # encrypted in the repo and unlocked with the ANDROID_KEYSTORE_PASSWORD
