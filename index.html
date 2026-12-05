@@ -337,13 +337,34 @@
         <div class="segmented compact" id="report-range" role="radiogroup" aria-label="Report period"></div>
       </div>
       <div class="card no-print report-notes-card">
-        <label for="f-report-notes" class="label">Questions &amp; notes for your doctor <span class="opt">printed on the report</span></label>
+        <label for="f-report-name" class="label">Your name <span class="opt">optional, shown on the report</span></label>
+        <input id="f-report-name" type="text" autocomplete="name" placeholder="e.g. Sam Rivera">
+        <label for="f-report-notes" class="label" style="margin-top:14px">Questions &amp; notes for your doctor <span class="opt">printed on the report</span></label>
         <textarea id="f-report-notes" rows="3" placeholder="e.g. Is the blood worth a scope? Can I change my medication timing? New joint pain since October."></textarea>
       </div>
       <div id="report"></div>
       <div class="report-actions no-print">
         <button type="button" class="btn btn-primary" id="btn-report-print">Print / save as PDF</button>
         <button type="button" class="btn" id="btn-report-save">Save report file</button>
+      </div>
+
+      <div class="card no-print share-card">
+        <h3>Share with your doctor</h3>
+        <p>Make a link to this report that opens in any browser. The report is stored inside the link itself, so nothing is uploaded. It's a snapshot: make a new link when you want to show newer data.</p>
+        <label class="check-row"><input type="checkbox" id="f-share-protect" checked> Protect with a passcode</label>
+        <div class="row share-pass-row" id="share-pass-row">
+          <input id="f-share-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Passcode">
+          <button type="button" class="btn btn-ghost" id="btn-share-new-pass">New code</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-share-create">Create link</button>
+        <div class="share-result hidden" id="share-result" aria-live="polite">
+          <input id="f-share-link" type="text" readonly aria-label="Share link">
+          <div class="row">
+            <button type="button" class="btn" id="btn-share-copy">Copy link</button>
+            <button type="button" class="btn hidden" id="btn-share-send">Share…</button>
+          </div>
+          <p class="hint" id="share-pass-note"></p>
+        </div>
       </div>
     </section>
 
@@ -430,6 +451,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip"></div>
 
+  <script src="js/report.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

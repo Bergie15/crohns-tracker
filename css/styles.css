@@ -595,3 +595,14 @@ details.more-detail[open] > summary { margin-bottom: 8px; }
 .cycle-head { font-size: .75rem; color: var(--text-3); border-top: 0; padding-bottom: 0; }
 .cycle-head span:not(:first-child) { text-align: right; }
 .link-inline { background: none; border: 0; padding: 0 0 0 4px; font: inherit; color: var(--accent); font-weight: 600; cursor: pointer; }
+
+/* Share report link */
+.share-card { margin-top: 14px; }
+.share-card .btn-primary { width: 100%; margin-top: 4px; }
+.check-row { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 4px 0 10px; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+.share-pass-row { margin-bottom: 12px; }
+.share-pass-row input { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; }
+.share-result { margin-top: 14px; display: grid; gap: 8px; }
+.share-result input { font-size: .82rem; color: var(--text-2); }
+.share-result .row .btn { flex: 1; }

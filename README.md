@@ -21,13 +21,13 @@ The Android app and the web app keep separate data. Move entries between them wi
 | **Triggers** | Foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections |
 | **Settings** | Backup & restore, CSV export, infusion schedule (default every 8 weeks), reaction window, theme |
 
-**Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF.
+**Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF. Or **share it as a link**: the report travels inside the link (optionally locked with a passcode), opens in any browser via `share.html`, and is never stored on a server.
 
 **Android widget:** the whole stool log form on your home screen (type, pain, urgency, blood, symptoms, color), timed when you tap **Log ✓**. The app never has to open.
 
 ## How it's built
 
-- **Web app:** plain HTML/CSS/JS (`index.html`, `css/`, `js/app.js`), no build step. GitHub Pages serves `main`. Run locally with `python3 -m http.server`.
+- **Web app:** plain HTML/CSS/JS (`index.html`, `css/`, `js/app.js`; the doctor report and share links are in `js/report.js`, the link viewer is `share.html`), no build step. GitHub Pages serves `main`. Run locally with `python3 -m http.server`.
 - **Android:** `android/` wraps the same web app in a native shell with no internet permission, plus the widget. GitHub Actions builds every push; pushes to `main` publish a signed APK to the [android-latest release](https://github.com/Bergie15/crohns-tracker/releases/tag/android-latest). Signing details are in [ANDROID.md](ANDROID.md#for-the-repo-owner-how-builds-work).
 
 ## Triggers, briefly

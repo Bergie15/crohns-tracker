@@ -31,6 +31,12 @@ class Bridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.saveFile(name, mime, content) }
     }
 
+    /** Open the phone's share sheet with some text (e.g. a report link). */
+    @JavascriptInterface
+    fun shareText(text: String) {
+        activity.runOnUiThread { activity.shareText(text) }
+    }
+
     @JavascriptInterface
     fun quickDone(message: String) {
         activity.runOnUiThread { activity.quickDone(message) }

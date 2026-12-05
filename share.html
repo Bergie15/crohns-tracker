@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this site's own scripts may run; the report arrives as data in the
+       URL fragment and is drawn with every string escaped. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Shared symptom report</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/share.css">
+</head>
+<body>
+  <header class="share-top">
+    <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Gut Log</span>
+    <span class="share-sub">Shared report · snapshot</span>
+  </header>
+  <main>
+    <div id="status" class="status" role="status">Opening report…</div>
+
+    <form id="pass-form" class="pass-form" hidden>
+      <h1>This report is protected</h1>
+      <p>Enter the passcode the patient gave you.</p>
+      <label for="pass" class="visually-hidden">Passcode</label>
+      <input id="pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx" required>
+      <button type="submit">Open report</button>
+      <p class="error" id="pass-error" hidden>That passcode didn't work. Check it and try again.</p>
+    </form>
+
+    <div id="report"></div>
+
+    <div class="actions" id="actions" hidden>
+      <button type="button" id="btn-print">Print / save as PDF</button>
+    </div>
+    <p class="about">This page shows a snapshot the patient created in their own Gut Log app. The report is carried inside the link and isn't stored on this website.</p>
+  </main>
+  <script src="js/report.js"></script>
+  <script src="js/share.js"></script>
+</body>
+</html>

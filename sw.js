@@ -1,11 +1,15 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
 // Bump CACHE when shipping changes so clients pick up the new files.
-const CACHE = 'gutlog-v5';
+const CACHE = 'gutlog-v6';
 const ASSETS = [
   './',
   'index.html',
   'css/styles.css',
+  'js/report.js',
   'js/app.js',
+  'share.html',
+  'js/share.js',
+  'css/share.css',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-180.png',

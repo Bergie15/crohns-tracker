@@ -143,6 +143,18 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Called from JS: share text through the phone's share sheet. */
+    fun shareText(text: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        try {
+            startActivity(Intent.createChooser(send, "Share report link"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "No app available to share with", Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Called from JS after a widget quick log: back to the home screen. */
     fun quickDone(message: String) {
         if (message.isNotBlank()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
