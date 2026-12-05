@@ -2314,6 +2314,12 @@
   const NOTES_KEY = 'gutlog.reportNotes';
   const NAME_KEY = 'gutlog.reportName';
   const SHARE_PUBLIC = 'https://bergie15.github.io/crohns-tracker/share.html';
+  const EXPIRY_KEY = 'gutlog.shareExpiryDays';
+  // 0 = never. The date travels inside the (encrypted) report, and the viewer
+  // refuses to show the report after it: a courtesy lock, since anyone with the
+  // link and passcode technically holds the data.
+  const SHARE_EXPIRY = [{ id: 7, label: '7 days' }, { id: 30, label: '30 days' }, { id: 90, label: '90 days' }, { id: 0, label: 'Never' }];
+  const shareExpiryDays = () => { const v = Number(pref(EXPIRY_KEY) || 30); return SHARE_EXPIRY.some(o => o.id === v) ? v : 30; };
 
   // Buckets for `days` days ending `endOffset` days before today.
   function periodBuckets(days, endOffset = 0) {
@@ -2462,6 +2468,7 @@
     $('#f-report-notes').value = pref(NOTES_KEY);
     $('#f-report-name').value = pref(NAME_KEY);
     $('#report').innerHTML = reportHtml();
+    $('#share-expiry-group').innerHTML = radios('shareExpiry', SHARE_EXPIRY, shareExpiryDays());
     resetShareResult();
   }
 
@@ -2495,12 +2502,17 @@
     const btn = $('#btn-share-create');
     btn.disabled = true;
     btn.textContent = 'Creating link…';
+    const days = shareExpiryDays();
+    const now = Date.now();
+    m.shared = now;
+    m.exp = days ? endOfDayAfter(now, days) : null;
     try {
       const link = `${shareBase()}#${await GutLogReport.encode(m, usePass ? pass : '')}`;
       $('#f-share-link').value = link;
-      $('#share-pass-note').innerHTML = usePass
+      const expires = m.exp ? `Expires ${esc(new Date(m.exp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))}.` : 'Never expires.';
+      $('#share-pass-note').innerHTML = (usePass
         ? `Tell your doctor the passcode separately (in person or by phone): <b>${esc(pass)}</b>`
-        : 'Anyone with this link can see the report.';
+        : 'Anyone with this link can see the report.') + ` ${expires}`;
       $('#share-result').classList.remove('hidden');
       $('#btn-share-send').classList.toggle('hidden', !(NATIVE && NATIVE.shareText) && !navigator.share);
     } catch (e) {
@@ -2510,6 +2522,14 @@
       btn.disabled = false;
       btn.textContent = 'Create link';
     }
+  }
+
+  // The end of the day `days` days from now, so "7 days" covers a full week.
+  function endOfDayAfter(ms, days) {
+    const d = new Date(ms);
+    d.setDate(d.getDate() + days);
+    d.setHours(23, 59, 59, 999);
+    return d.getTime();
   }
 
   async function copyShareLink() {
@@ -2895,6 +2915,10 @@
     $('#f-share-pass').addEventListener('input', () => $('#share-result').classList.add('hidden'));
     $('#btn-share-new-pass').addEventListener('click', () => { $('#f-share-pass').value = GutLogReport.suggestPasscode(); resetShareResult(); });
     $('#btn-share-create').addEventListener('click', createShareLink);
+    $('#share-expiry-group').addEventListener('change', ev => {
+      try { localStorage.setItem(EXPIRY_KEY, ev.target.value); } catch (e) { /* ignore */ }
+      resetShareResult();
+    });
     $('#btn-share-copy').addEventListener('click', copyShareLink);
     $('#btn-share-send').addEventListener('click', sendShareLink);
     $('#btn-report-print').addEventListener('click', () => window.print());

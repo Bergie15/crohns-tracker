@@ -399,6 +399,10 @@
           <input id="f-share-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Passcode">
           <button type="button" class="btn btn-ghost" id="btn-share-new-pass">New code</button>
         </div>
+        <fieldset class="share-expiry">
+          <legend class="label">Link expires after</legend>
+          <div class="segmented compact" id="share-expiry-group"></div>
+        </fieldset>
         <button type="button" class="btn btn-primary" id="btn-share-create">Create link</button>
         <div class="share-result hidden" id="share-result" aria-live="polite">
           <input id="f-share-link" type="text" readonly aria-label="Share link">
