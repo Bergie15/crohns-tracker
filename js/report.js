@@ -73,7 +73,12 @@
   const str = (v, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : '');
   const arr = v => (Array.isArray(v) ? v : []);
   const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
-  const round1 = n => Math.round(num(n) * 10) / 10;
+  // Doctors get whole numbers: rates read "2 a day" (or "<1" when there were
+  // some, but fewer than one a day) and 0–10 / 0–5 scales round to the nearest point.
+  const rnd = n => Math.round(num(n));
+  const rate = n => (num(n) > 0 && rnd(n) === 0 ? '<1' : String(rnd(n)));
+  const rateWords = n => (rate(n) === '<1' ? 'less than 1' : rate(n));
+  const perDayPhrase = n => (rate(n) === '<1' ? 'less than 1 a day' : `about ${rnd(n)} a day`);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   function dateFromKey(k) {
     const [y, m, d] = k.split('-').map(Number);
@@ -98,11 +103,12 @@
 
   // ---------- Rendering ----------
 
-  function changeCell(cur, prev, digits, hasPrev) {
+  // Compares the whole numbers shown, so the change always matches the columns.
+  function changeCell(cur, prev, hasPrev) {
     if (!hasPrev) return '<span class="chg same">no earlier data</span>';
-    const d = num(cur) - num(prev);
-    if (Math.abs(d) < Math.pow(10, -digits) / 2) return '<span class="chg same">no change</span>';
-    const v = digits ? Math.abs(d).toFixed(digits) : Math.round(Math.abs(d));
+    const d = rnd(cur) - rnd(prev);
+    if (!d) return '<span class="chg same">no change</span>';
+    const v = Math.abs(d);
     return `<span class="chg ${d > 0 ? 'worse' : 'better'}">${d > 0 ? '↑' : '↓'} ${v} ${d > 0 ? 'worse' : 'better'}</span>`;
   }
 
@@ -160,19 +166,20 @@
     const hasPrev = !!(m.hasPrev && m.p && typeof m.p === 'object');
     const p = hasPrev ? m.p : {};
     const D = num(m.days), PD = num(m.prevDays), range = num(m.range) || D;
-    const f1 = round1;
     const to = addDays(m.from, D - 1);
-    const trend = (a, b) => !hasPrev ? '' : num(a) > num(b) * 1.15 + 0.05 ? `, up from ${f1(b)}` : num(a) < num(b) * 0.85 - 0.05 ? `, down from ${f1(b)}` : ', about the same as before';
+    const trend = (a, b, fmt = rateWords) => !hasPrev ? '' : fmt(a) === fmt(b) ? ', about the same as before' : `, ${rnd(a) > rnd(b) || (rnd(a) === rnd(b) && num(a) > num(b)) ? 'up' : 'down'} from ${fmt(b)}`;
+    const looseN = arr(m.daily).reduce((s, d) => s + num(arr(d)[1]), 0);
     const prevLabel = PD < range ? `previous ${PD} logged days` : `previous ${PD} days`;
 
     const glance = [
-      `<b>${f1(c.perDay)} bowel movements a day</b>${trend(c.perDay, p.perDay)}; ${Math.round(100 * num(c.looseShare))}% were liquid or very soft (Bristol 6–7), <b>${f1(c.loosePerDay)} a day</b>${trend(c.loosePerDay, p.loosePerDay)}.`,
+      `<b>${rate(c.perDay) === '<1' ? 'Less than 1 bowel movement' : `About ${plural(rnd(c.perDay), 'bowel movement')}`} a day</b> (${num(c.n)} in ${D} days)${trend(c.perDay, p.perDay)}.`,
+      `<b>${looseN} ${looseN === 1 ? 'was' : 'were'} liquid or very soft</b> (Bristol 6–7, ${Math.round(100 * num(c.looseShare))}%), ${perDayPhrase(c.loosePerDay)}${trend(c.loosePerDay, p.loosePerDay)}.`,
       num(c.bloodDays) ? `<b>Blood on ${num(c.bloodDays)} of ${D} days</b> (${plural(num(c.bloodTimes), 'time')})${isKey(m.lastBlood) ? `, most recently ${esc(dateFmt(m.lastBlood))}` : ''}${hasPrev ? ` (previous period: ${plural(num(p.bloodDays), 'day')})` : ''}.` : 'No blood recorded.',
       `Urgency with <b>${num(c.urgent)} of ${num(c.n)}</b> bowel movements${num(c.accidents) ? `, <b>${plural(num(c.accidents), 'accident')}</b>` : ''}${num(c.night) ? `; <b>${plural(num(c.night), 'bowel movement')} at night</b> (midnight–6 am) on ${plural(num(c.nightDays), 'night')}` : '; none at night'}.`,
-      `Abdominal pain averaged <b>${f1(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain)}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`
+      `Abdominal pain averaged <b>${rnd(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain, v => String(rnd(v)))}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`
     ];
     if (num(c.cramps)) {
-      glance.push(`<b>Cramping on ${num(c.crampDays)} of ${D} days</b> (${plural(num(c.cramps), 'episode')}), average severity ${f1(c.crampAvg)}/10${hasPrev ? ` (previous period: ${plural(num(p.cramps), 'episode')})` : ''}.`);
+      glance.push(`<b>Cramping on ${num(c.crampDays)} of ${D} days</b> (${plural(num(c.cramps), 'episode')}), average severity ${rnd(c.crampAvg)}/10${hasPrev ? ` (previous period: ${plural(num(p.cramps), 'episode')})` : ''}.`);
     }
     if (num(c.gas)) {
       glance.push(`${plural(num(c.gas), 'trip')} produced only gas, no stool.`);
@@ -193,7 +200,7 @@
       ...(anyCramp ? [['Cramping episodes', 'cramps', 0], ['Days with cramping', 'crampDays', 0], ['Average cramping severity (0–10)', 'crampAvg', 1]] : []),
       ['Mucus', 'mucus', 0]
     ];
-    const val = (o, k, d) => (d ? f1(o[k]) : num(o[k]));
+    const val = (o, k, d) => (d ? rate(o[k]) : String(rnd(o[k])));
 
     const flags = [];
     if (num(c.bloodTimes)) {
@@ -204,7 +211,7 @@
     if (num(c.night)) flags.push(`Night-time bowel movements on ${plural(num(c.nightDays), 'night')}`);
     if (num(c.accidents)) flags.push(`Fecal incontinence (accidents) ×${num(c.accidents)}`);
     if (num(c.pus)) flags.push(`Pus ×${num(c.pus)}`);
-    if (num(c.loosePerDay) >= 3) flags.push(`Frequent liquid stools: ${f1(c.loosePerDay)} per day on average`);
+    if (num(c.loosePerDay) >= 3) flags.push(`Frequent liquid stools: ${perDayPhrase(c.loosePerDay)}`);
     if (num(c.severeDays)) flags.push(`Severe abdominal pain (7+/10) on ${plural(num(c.severeDays), 'day')}`);
     if (num(c.crampSevere)) flags.push(`Severe cramping (7+/10) ×${num(c.crampSevere)}`);
 
@@ -239,7 +246,7 @@
           <h2>Key measures</h2>
           <div class="rpt-scroll"><table>
             <thead><tr><th>Measure</th><th class="n">Last ${D} days</th><th class="n">Previous ${PD < range ? PD + ' logged' : PD}</th><th class="n">Change</th></tr></thead>
-            <tbody>${rows.map(([label, k, d]) => `<tr><td>${label}</td><td class="n"><b>${val(c, k, d)}</b></td><td class="n">${hasPrev ? val(p, k, d) : '–'}</td><td class="n">${changeCell(c[k], p[k], d, hasPrev)}</td></tr>`).join('')}</tbody>
+            <tbody>${rows.map(([label, k, d]) => `<tr><td>${label}</td><td class="n"><b>${val(c, k, d)}</b></td><td class="n">${hasPrev ? val(p, k, d) : '–'}</td><td class="n">${changeCell(c[k], p[k], hasPrev)}</td></tr>`).join('')}</tbody>
           </table></div>
           <p class="rpt-foot" style="margin-top:6px">Liquid/very soft stool frequency and abdominal pain are the patient-reported parts of common Crohn's disease activity measures (e.g. Harvey-Bradshaw Index, PRO2). No score is calculated here.</p>
         </section>
@@ -269,9 +276,9 @@
           ${cyc ? `<div class="rpt-scroll"><table style="margin-top:6px">
             <thead><tr><th>Across ${plural(num(cyc.cycles), 'complete cycle')}</th><th class="n">Weeks 1–2 after</th><th class="n">Last 2 weeks before next</th></tr></thead>
             <tbody>
-              <tr><td>Bowel movements per day</td><td class="n">${f1((cyc.early || {}).perDay)}</td><td class="n">${f1((cyc.late || {}).perDay)}</td></tr>
-              <tr><td>Liquid (Bristol 6–7) per day</td><td class="n">${f1((cyc.early || {}).loosePerDay)}</td><td class="n">${f1((cyc.late || {}).loosePerDay)}</td></tr>
-              <tr><td>Average pain (0–10)</td><td class="n">${f1((cyc.early || {}).pain)}</td><td class="n">${f1((cyc.late || {}).pain)}</td></tr>
+              <tr><td>Bowel movements per day</td><td class="n">${rate((cyc.early || {}).perDay)}</td><td class="n">${rate((cyc.late || {}).perDay)}</td></tr>
+              <tr><td>Liquid (Bristol 6–7) per day</td><td class="n">${rate((cyc.early || {}).loosePerDay)}</td><td class="n">${rate((cyc.late || {}).loosePerDay)}</td></tr>
+              <tr><td>Average pain (0–10)</td><td class="n">${rnd((cyc.early || {}).pain)}</td><td class="n">${rnd((cyc.late || {}).pain)}</td></tr>
               <tr><td>Days with blood</td><td class="n">${num((cyc.early || {}).bloodDays)}</td><td class="n">${num((cyc.late || {}).bloodDays)}</td></tr>
             </tbody></table></div>
             <p class="rpt-foot" style="margin-top:6px">${cyc.worse ? 'Symptoms were worse in the weeks before the next infusion than just after one. That pattern is sometimes called "wearing off" and is worth mentioning to your doctor.' : 'Symptoms were about the same early and late in the cycle.'}</p>` : ''}
@@ -287,7 +294,7 @@
           </div>` : ''}
           ${checks ? `<div>
             <h2>Stress &amp; sleep</h2>
-            <p>${plural(num(checks.n), 'daily check-in')}: average stress <b>${checks.stress == null ? '–' : f1(checks.stress)}/5</b>, sleep <b>${checks.sleep == null ? '–' : f1(checks.sleep)} h</b>, sleep quality <b>${checks.quality == null ? '–' : f1(checks.quality)}/5</b>.</p>
+            <p>${plural(num(checks.n), 'daily check-in')}: average stress <b>${checks.stress == null ? '–' : rnd(checks.stress)}/5</b>, sleep <b>${checks.sleep == null ? '–' : rnd(checks.sleep)} h</b>, sleep quality <b>${checks.quality == null ? '–' : rnd(checks.quality)}/5</b>.</p>
           </div>` : ''}
         </section>` : ''}
 
