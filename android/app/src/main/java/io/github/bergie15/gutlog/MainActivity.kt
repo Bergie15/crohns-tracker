@@ -155,19 +155,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Back closes an open pop-up in the page first (the calendar day sheet). */
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (!pageLoaded) {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
-            return
-        }
-        web.evaluateJavascript("!!(window.GutLog && GutLog.back && GutLog.back())") { handled ->
-            if (handled != "true") moveTaskToBack(true)
-        }
-    }
-
     /** Called from JS after a widget quick log: back to the home screen. */
     fun quickDone(message: String) {
         if (message.isNotBlank()) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -198,8 +185,20 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Back closes an open pop-up in the page first (the calendar day sheet). */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (!pageLoaded) {
+            defaultBack()
+            return
+        }
+        web.evaluateJavascript("!!(window.GutLog && GutLog.back && GutLog.back())") { handled ->
+            if (handled != "true") defaultBack()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun defaultBack() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
