@@ -16,29 +16,15 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header class="app-header">
-    <span class="brand"><span class="brand-dot" aria-hidden="true"></span>Gut Log</span>
-    <span class="header-sub" id="header-sub"></span>
-  </header>
-
   <main>
     <!-- TODAY -->
     <section id="view-today" class="view" aria-labelledby="today-title">
       <div class="today-head">
         <span class="head-spacer" aria-hidden="true"></span>
         <h2 id="today-title" class="today-title">Today</h2>
-        <button type="button" class="icon-btn add-btn" id="btn-add" aria-label="Add an entry" aria-expanded="false" aria-controls="add-menu">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <button type="button" class="icon-btn plain" data-goto="settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </button>
-        <div class="add-menu hidden" id="add-menu" role="menu">
-          <button type="button" role="menuitem" data-add="bm">Bowel movement (full form)</button>
-          <button type="button" role="menuitem" data-add="meal">Food</button>
-          <button type="button" role="menuitem" data-add="drink">Drink</button>
-          <button type="button" role="menuitem" data-add="day">Daily check-in</button>
-          <button type="button" role="menuitem" data-add="cramp">Cramping</button>
-          <button type="button" role="menuitem" data-add="infusion">Infusion</button>
-          <button type="button" role="menuitem" data-add="event">Appointment / event</button>
-        </div>
       </div>
       <div class="date-strip" id="date-strip" role="tablist" aria-label="Choose a day"></div>
       <div id="today"></div>
@@ -49,7 +35,7 @@
       <button type="button" class="back-btn" id="btn-log-back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back
       </button>
-      <div class="segmented log-switch" id="log-switch" role="radiogroup" aria-label="What are you logging?">
+      <div class="segmented log-switch hidden" id="log-switch" role="radiogroup" aria-label="What are you logging?">
         <label><input type="radio" name="logtype" value="bm" checked><span>Bowel</span></label>
         <label><input type="radio" name="logtype" value="meal"><span>Food</span></label>
         <label><input type="radio" name="logtype" value="drink"><span>Drink</span></label>
@@ -391,21 +377,17 @@
         <button type="button" class="icon-btn plain" id="btn-cal-next" aria-label="Next month">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
         </button>
-        <button type="button" class="mcal-add" id="btn-cal-add" aria-label="Add an appointment or event">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
       </div>
-      <div class="mcal" id="mcal"></div>
-      <div class="mcal-legend" id="mcal-legend"></div>
-      <dialog class="sheet" id="cal-sheet" aria-labelledby="cal-sheet-title">
-        <div class="sheet-body" id="cal-day"></div>
-      </dialog>
-    </section>
-
-    <!-- HISTORY -->
-    <section id="view-history" class="view hidden" aria-labelledby="history-title">
-      <h2 id="history-title" class="view-title">History</h2>
-      <div class="segmented compact history-filter" id="history-filter" role="radiogroup" aria-label="Show">
+      <div class="segmented compact view-mode" id="cal-mode" role="radiogroup" aria-label="Show as">
+        <label><input type="radio" name="calmode" value="month" checked><span>Month</span></label>
+        <label><input type="radio" name="calmode" value="list"><span>List</span></label>
+      </div>
+      <div id="cal-month">
+        <div class="mcal" id="mcal"></div>
+        <div class="mcal-legend" id="mcal-legend"></div>
+      </div>
+      <div id="cal-list" class="hidden">
+        <div class="segmented compact history-filter" id="history-filter" role="radiogroup" aria-label="Show">
         <label><input type="radio" name="hfilter" value="all" checked><span>All</span></label>
         <label><input type="radio" name="hfilter" value="bm"><span>Bowel</span></label>
         <label><input type="radio" name="hfilter" value="meal"><span>Food</span></label>
@@ -414,7 +396,11 @@
         <label><input type="radio" name="hfilter" value="cramp"><span>Cramping</span></label>
         <label><input type="radio" name="hfilter" value="infusion"><span>Infusions</span></label>
       </div>
-      <div id="history-list"></div>
+        <div id="history-list"></div>
+      </div>
+      <dialog class="sheet" id="cal-sheet" aria-labelledby="cal-sheet-title">
+        <div class="sheet-body" id="cal-day"></div>
+      </dialog>
     </section>
 
     <!-- INSIGHTS -->
@@ -424,15 +410,16 @@
         <button type="button" class="pill-btn" data-goto="report">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Doctor report
         </button>
-        <div class="segmented compact" id="range-group" role="radiogroup" aria-label="Time range"></div>
       </div>
-      <div id="insights"></div>
-    </section>
-
-    <!-- TRIGGERS -->
-    <section id="view-triggers" class="view hidden" aria-labelledby="triggers-title">
-      <h2 id="triggers-title" class="view-title">Food &amp; triggers</h2>
-      <div id="triggers"></div>
+      <div class="segmented compact view-mode" id="ins-mode" role="radiogroup" aria-label="Section">
+        <label><input type="radio" name="insmode" value="overview" checked><span>Overview</span></label>
+        <label><input type="radio" name="insmode" value="triggers"><span>Food triggers</span></label>
+      </div>
+      <div id="ins-overview">
+        <div class="segmented compact" id="range-group" role="radiogroup" aria-label="Time range"></div>
+        <div id="insights"></div>
+      </div>
+      <div id="triggers" class="hidden"></div>
     </section>
 
     <!-- DOCTOR REPORT -->
@@ -482,6 +469,9 @@
 
     <!-- SETTINGS -->
     <section id="view-settings" class="view hidden" aria-labelledby="settings-title">
+      <button type="button" class="back-btn" id="btn-settings-back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back
+      </button>
       <h2 id="settings-title" class="view-title">Settings</h2>
 
       <div class="card">
@@ -549,19 +539,17 @@
     <button data-view="calendar" class="tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Calendar</span>
     </button>
-    <button data-view="history" class="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>History</span>
-    </button>
     <button data-view="insights" class="tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-8"/><path d="M4 21h16"/></svg><span>Insights</span>
     </button>
-    <button data-view="triggers" class="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg><span>Triggers</span>
-    </button>
-    <button data-view="settings" class="tab">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span>
-    </button>
   </nav>
+
+  <button type="button" class="fab" id="fab" aria-label="Add an entry" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <dialog class="sheet" id="add-sheet" aria-labelledby="add-sheet-title">
+    <div class="sheet-body" id="add-body"></div>
+  </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tooltip" class="tooltip" role="tooltip"></div>
