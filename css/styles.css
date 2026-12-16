@@ -669,3 +669,25 @@ svg.stool .gas { fill: none; stroke: var(--text-3); stroke-width: 2.6; }
 .mcal-head .mcal-today { padding: 5px 10px; font-size: .8rem; }
 .mcal-head .icon-btn.plain { width: 32px; }
 .mcal-add { width: 48px; height: 36px; }
+
+/* Calendar: two bubbles per day, and the day pop-up */
+.mc-top { align-items: flex-start; }
+.mc-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 1px; }
+.mc-gut.cramp { background: var(--violet); }
+.mc-gut.none { background: var(--surface-2); color: var(--text-3); }
+.sheet {
+  position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 640px; max-height: 82vh; max-height: 82dvh;
+  padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--surface); color: var(--text);
+  box-shadow: 0 -8px 30px rgba(0,0,0,.18); overflow: auto; overscroll-behavior: contain;
+}
+.sheet[open] { animation: sheet-up .22s ease-out; }
+.sheet::backdrop { background: rgba(8, 20, 18, .45); }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+.sheet-body { padding: 6px 18px calc(18px + env(safe-area-inset-bottom)); }
+.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 4px auto 12px; }
+.sheet .card-head { margin-bottom: 4px; }
+.sheet-close { width: 36px; height: 36px; color: var(--text-2); margin-right: -8px; }
+.cal-gut p { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.cal-gut p b { color: var(--text); min-width: 68px; }
+.cal-gut .mc-gut { min-width: 20px; height: 20px; font-size: .7rem; border-radius: 10px; }
