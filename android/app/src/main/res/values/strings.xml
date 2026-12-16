@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gut Log</string>
-    <string name="widget_name">Log a BM</string>
+    <string name="widget_name">Gut Log · full</string>
     <string name="widget_title">Log a BM</string>
-    <string name="widget_desc">Log a bowel movement (or gas only) and cramping from the home screen, timed when you tap.</string>
+    <string name="widget_desc">The full log on your home screen: type, pain, urgency, blood and when, or cramping.</string>
     <string name="widget_pick_type">Pick a type</string>
     <string name="widget_clear">Clear</string>
     <string name="widget_more">More…</string>
@@ -40,4 +40,21 @@
     <string name="color_red">Color: Red</string>
     <string name="color_black">Color: Black</string>
     <string name="color_pale">Color: Pale / clay</string>
+    <string name="quick_widget_name">Gut Log · quick</string>
+    <string name="quick_widget_desc">Tap a stool type to log it now, with Undo. Also logs cramping and water.</string>
+    <string name="widget_undo">Undo</string>
+    <string name="widget_details">Details</string>
+    <string name="widget_water">Water +8 oz</string>
+    <string name="widget_mild">Mild</string>
+    <string name="widget_moderate">Moderate</string>
+    <string name="widget_severe">Severe</string>
+    <string name="widget_cancel">Cancel</string>
+    <string name="widget_mode_bm">Bowel</string>
+    <string name="widget_pain">Pain</string>
+    <string name="widget_severity">Cramp severity</string>
+    <string name="widget_urgency">Urgency</string>
+    <string name="widget_blood">Blood &amp; mucus</string>
+    <string name="widget_when">When</string>
+    <string name="widget_none_today">None today</string>
+    <string name="widget_water_logged">✓ Water 8 oz at %1$s</string>
 </resources>

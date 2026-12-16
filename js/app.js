@@ -248,7 +248,7 @@
       const json = JSON.stringify(store);
       let ok = false;
       try { localStorage.setItem(STORE_KEY, json); ok = true; } catch (e) { if (!NATIVE) throw e; }
-      if (NATIVE) { NATIVE.persist(json); ok = true; }
+      if (NATIVE) { NATIVE.persist(json); ok = true; sendWidgetSummary(); }
       if (ok) scheduleBackup();
       return ok;
     } catch (e) {
@@ -3291,25 +3291,58 @@
   }
 
   // Entries logged on the widget wait in the native app until picked up here.
+  // Pick up what the home-screen widgets logged (or undid) while the app was closed.
   function syncWidget() {
     if (!NATIVE || !NATIVE.takePending) return;
-    let incoming;
-    try { incoming = JSON.parse(NATIVE.takePending() || '[]'); } catch (e) { return; }
-    if (!Array.isArray(incoming) || !incoming.length) return;
-    const have = new Set(store.entries.map(e => e.id));
-    const fresh = incoming.filter(e => isValidEntry(e) && !have.has(e.id));
-    if (fresh.length) {
-      store.entries.push(...fresh);
-      if (!saveStore()) return;
+    let changed = false;
+    let incoming = [];
+    try { incoming = JSON.parse(NATIVE.takePending() || '[]'); } catch (e) { incoming = []; }
+    if (Array.isArray(incoming) && incoming.length) {
+      const have = new Set(store.entries.map(e => e.id));
+      const fresh = incoming.filter(e => isValidEntry(e) && !have.has(e.id));
+      if (fresh.length) {
+        store.entries.push(...fresh);
+        if (!saveStore()) return;
+        changed = true;
+      }
+      // Only now that they're saved can the widget's copies go.
+      NATIVE.ackPending(JSON.stringify(incoming.map(e => e && e.id).filter(Boolean)));
     }
-    // Only now that they're saved can the widget's copies go.
-    NATIVE.ackPending(JSON.stringify(incoming.map(e => e && e.id).filter(Boolean)));
-    if (!fresh.length) return;
-    if (currentView === 'history') renderHistory();
+    // Entries undone on a widget after the app had already saved them.
+    if (NATIVE.takeDeleted) {
+      let gone = [];
+      try { gone = JSON.parse(NATIVE.takeDeleted() || '[]'); } catch (e) { gone = []; }
+      if (Array.isArray(gone) && gone.length) {
+        const ids = new Set(gone);
+        const before = store.entries.length;
+        store.entries = store.entries.filter(e => !(ids.has(e.id) && e.source === 'widget'));
+        if (store.entries.length !== before) {
+          if (!saveStore()) return;
+          changed = true;
+        }
+        NATIVE.ackDeleted(JSON.stringify(gone));
+      }
+    }
+    sendWidgetSummary();
+    if (!changed) return;
+    if (currentView === 'calendar') renderCalendar();
     if (currentView === 'insights') renderInsights();
-    if (currentView === 'triggers') renderTriggers();
     if (currentView === 'log') refreshLogExtras();
     if (currentView === 'today') renderToday();
+  }
+
+  // The widgets' header shows the next infusion and appointment; they can't
+  // work those out themselves, so the app sends them whenever data changes.
+  function sendWidgetSummary() {
+    if (!NATIVE || !NATIVE.setSummary) return;
+    const st = infusionStatus();
+    const today = dayKey(new Date());
+    const events = entriesOf('event')
+      .filter(e => isKeyStr(e.date) && (e.endDate || e.date) >= today)
+      .sort((x, y) => x.ts.localeCompare(y.ts))
+      .slice(0, 5)
+      .map(e => ({ date: e.date, endDate: e.endDate || '', time: e.time || '', title: String(e.title || 'Event').slice(0, 40) }));
+    try { NATIVE.setSummary(JSON.stringify({ infDue: st && st.due ? dayKey(st.due) : '', events })); } catch (e) { /* older app */ }
   }
 
   // Android back button: close a pop-up, or step back to the previous screen,

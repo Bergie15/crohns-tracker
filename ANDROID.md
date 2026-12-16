@@ -31,16 +31,28 @@ The app keeps its own private copy of your log, so bring existing entries over o
 
 Restoring merges, so it never deletes anything already in the app.
 
-## Add the widget
+## Add the widgets
+
+There are two; use either or both.
 
 1. Long-press an empty spot on the home screen and tap **Widgets**.
-2. Find **Gut Log** and drag **"Log a BM"** onto the screen.
-3. Long-press the widget to resize it. It's designed for about 4×5 cells and fills whatever height you give it.
+2. Find **Gut Log** and drag **"Gut Log · quick"** (4×2) or **"Gut Log · full"** (4×4) onto the screen.
+3. Long-press a widget to resize it.
 
-**Using it:** tap a Bristol type (1–7) or **Gas** (gas only, no stool), then pain, urgency, blood (bright red, dark/maroon, black/tarry), any other symptoms and color, then **Log ✓**. To log cramping, pick how bad it is on the pain row and tap **Cramp**. It follows your phone's light or dark mode. The entry is saved with the time you tapped Log, and the widget shows "✓ Logged type 6 at 9:41 AM".
-- **Clear** resets your selections.
-- **More…** opens the full form in the app with your selections filled in, for adding notes.
-- Widget entries are stored on the phone right away and appear in History, Insights and Triggers the next time you open the app.
+Both show your day at the top: **"3 today · last 8:14"** with Normal / Watch / Blood in the app's colors, and the next infusion or appointment underneath. Tap the header to open the app. They follow your phone's light or dark mode.
+
+**Quick (4×2):** tap a stool type (1–7 or **Gas**) and it's logged right away, timed at the tap. A bar shows "✓ Logged type 6 at 8:14" with **Undo** for two minutes.
+- **Cramp** asks how bad (Mild / Moderate / Severe) and logs it.
+- **Water +8 oz** logs a glass of water.
+- **Details** opens the full form in the app.
+
+**Full (4×4):** pick a type, then pain, urgency, and blood or mucus, then **Log ✓**.
+- **When** logs it **15m / 30m / 1h ago** if you're catching up.
+- The **Bowel / Cramp** switch at the top turns it into a cramp logger; the pain row becomes severity.
+- **More…** opens the full form in the app with your picks filled in (for color, other symptoms and notes). **Clear** resets.
+- After logging, the same "✓ Logged …" bar with **Undo** appears.
+
+Widget entries are stored on the phone right away and show up in the app the next time you open it. Undo works even if the app has already picked the entry up.
 
 ---
 
