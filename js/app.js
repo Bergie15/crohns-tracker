@@ -367,6 +367,7 @@
   let currentView = 'today';
   function showView(name) {
     currentView = name;
+    if (name !== 'calendar') closeCalSheet();
     $$('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + name));
     $$('.tab').forEach(t => {
       const on = t.dataset.view === name;
@@ -1571,14 +1572,15 @@
     const gridEnd = addDaysKey(gridStart, weeks * 7 - 1);
     const items = calItems(gridStart, gridEnd);
 
-    // Bowel movements by day, for the status dot.
-    const bmsByDay = new Map();
+    // Bowel movements and cramping by day, for the two bubbles.
+    const bmsByDay = new Map(), crampsByDay = new Map();
     store.entries.forEach(e => {
-      if (e.type !== 'bm') return;
+      const map = e.type === 'bm' ? bmsByDay : e.type === 'cramp' ? crampsByDay : null;
+      if (!map) return;
       const k = dayKey(new Date(e.ts));
       if (k < gridStart || k > gridEnd) return;
-      if (!bmsByDay.has(k)) bmsByDay.set(k, []);
-      bmsByDay.get(k).push(e);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(e);
     });
 
     const MAX_ROWS = 3;
@@ -1617,16 +1619,18 @@
         const more = rows.length - visible.length;
         const st = dayStatus(bmsByDay.get(k) || []);
         const n = (bmsByDay.get(k) || []).length;
-        const label = `${dt.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${plural(n, 'bowel movement')}` : ''}${rows.length ? `, ${plural(rows.length, 'item')}` : ''}`;
+        const nc = (crampsByDay.get(k) || []).length;
+        const label = `${dt.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${plural(n, 'bowel movement')}` : ''}${nc ? `, ${plural(nc, 'cramping episode')}` : ''}${rows.length ? `, ${plural(rows.length, 'item')}` : ''}`;
+        const badges = (st ? `<span class="mc-gut ${st[0]}" title="${esc(st[1])}">${n}</span>` : '') + (nc ? `<span class="mc-gut cramp" title="Cramping">${nc}</span>` : '');
         html += `<button type="button" class="mc-day${dt.getMonth() !== mo ? ' out' : ''}${k === today ? ' today' : ''}${k === calSel ? ' sel' : ''}" data-cday="${k}" aria-label="${esc(label)}" aria-pressed="${k === calSel}">
-          <span class="mc-top"><span class="mc-num">${dt.getDate()}</span>${st ? `<span class="mc-gut ${st[0]}" title="${esc(st[1])}">${n}</span>` : ''}</span>
+          <span class="mc-top"><span class="mc-num">${dt.getDate()}</span>${badges ? `<span class="mc-badges">${badges}</span>` : ''}</span>
           ${visible.join('')}${more ? `<span class="mc-more">+${more} more</span>` : ''}
         </button>`;
       }
     }
     $('#mcal').innerHTML = `<div class="mc-grid">${heads}${html}</div>`;
-    $('#mcal-legend').innerHTML = `<span><i class="mc-gut ok"></i>Normal day</span><span><i class="mc-gut watch"></i>Watch</span><span><i class="mc-gut alert"></i>Blood</span><span class="muted">The number is bowel movements that day.</span>`;
-    renderCalDay();
+    $('#mcal-legend').innerHTML = `<span><i class="mc-gut ok"></i>Normal day</span><span><i class="mc-gut watch"></i>Watch</span><span><i class="mc-gut alert"></i>Blood</span><span><i class="mc-gut cramp"></i>Cramping</span><span class="muted">Numbers are how many bowel movements and cramping episodes that day.</span>`;
+    if ($('#cal-sheet').open) renderCalDay();
   }
 
   function renderCalDay() {
@@ -1643,26 +1647,51 @@
     const future = k > dayKey(new Date());
     const gut = [];
     if (bms.length) {
-      gut.push(plural(bms.length, 'bowel movement'));
+      gut.push(plural(bms.length, 'time'));
       const maxPain = Math.max(...bms.map(e => e.pain || 0));
       if (maxPain) gut.push(`pain up to ${maxPain}/10`);
       const loose = bms.filter(e => e.bristol >= 6).length;
       if (loose) gut.push(`${loose} liquid`);
       if (bms.some(hasBlood)) gut.push('blood');
     }
-    if (cramps.length) gut.push(plural(cramps.length, 'cramping episode'));
-    $('#cal-day').innerHTML = `<div class="card cal-day-card">
-      <div class="card-head"><h3>${esc(fmtDayHeading(d))}</h3>${st ? `<span class="status-pill ${st[0]}">${esc(st[1])}</span>` : ''}</div>
+    const cr = [];
+    if (cramps.length) {
+      cr.push(plural(cramps.length, 'episode'));
+      const rated = cramps.filter(e => e.severity != null);
+      if (rated.length) cr.push(`worst ${Math.max(...rated.map(e => e.severity))}/10`);
+      const mins = cramps.reduce((s, e) => s + (e.duration || 0), 0);
+      if (mins) cr.push(`${durationText(mins)} total`);
+    }
+    $('#cal-day').innerHTML = `<div class="cal-day-card">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="card-head"><h3 id="cal-sheet-title">${esc(fmtDayHeading(d))}</h3>${st ? `<span class="status-pill ${st[0]}">${esc(st[1])}</span>` : ''}
+        <button type="button" class="icon-btn plain sheet-close" data-sheet-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       ${events.map(eventHtml).join('')}
       ${infusions.map(infusionHtml).join('')}
       ${due ? `<p class="muted cal-due"><i class="ev-dot ev-due"></i>${esc(due.label)} (every ${infWeeks()} weeks)</p>` : ''}
       ${!events.length && !infusions.length && !due ? '<p class="muted">Nothing planned.</p>' : ''}
-      ${future ? '' : `<p class="cal-gut">${gut.length ? esc(gut.join(' · ')) : 'No symptoms logged.'}</p>`}
+      ${future ? '' : `<div class="cal-gut">
+        <p><span class="mc-gut ${st ? st[0] : 'none'}">${bms.length}</span><b>Bowel</b>${gut.length ? esc(gut.join(' · ')) : 'nothing logged'}</p>
+        <p><span class="mc-gut ${cramps.length ? 'cramp' : 'none'}">${cramps.length}</span><b>Cramping</b>${cr.length ? esc(cr.join(' · ')) : 'none logged'}</p>
+      </div>`}
       <div class="row-actions">
         <button type="button" class="chip-btn accent" id="btn-cal-add-day">+ Add event</button>
         ${future ? '' : `<button type="button" class="chip-btn" data-cal-open="${k}">Open in Today</button>`}
       </div>
     </div>`;
+  }
+
+  function openCalSheet() {
+    renderCalDay();
+    const sh = $('#cal-sheet');
+    if (sh.open) return;
+    if (sh.showModal) sh.showModal(); else sh.setAttribute('open', '');
+  }
+  function closeCalSheet() {
+    const sh = $('#cal-sheet');
+    if (!sh || !sh.open) return false;
+    if (sh.close) sh.close(); else sh.removeAttribute('open');
+    return true;
   }
 
   function shiftMonth(n) {
@@ -1691,13 +1720,17 @@
       const d = dateFromKey(calSel);
       if (d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1, 12);
       renderCalendar();
+      openCalSheet();
     });
-    $('#cal-day').addEventListener('click', ev => {
-      if (ev.target.closest('#btn-cal-add-day')) { addEventOn(calSel); return; }
+    const sheet = $('#cal-sheet');
+    sheet.addEventListener('click', ev => {
+      // A tap on the dimmed backdrop lands on the dialog itself.
+      if (ev.target === sheet || ev.target.closest('[data-sheet-close]')) { closeCalSheet(); return; }
+      if (ev.target.closest('#btn-cal-add-day')) { closeCalSheet(); addEventOn(calSel); return; }
       const open = ev.target.closest('[data-cal-open]');
-      if (open) { selDay = open.dataset.calOpen; showView('today'); return; }
+      if (open) { closeCalSheet(); selDay = open.dataset.calOpen; showView('today'); return; }
       // Editing from here comes back to the calendar (the document handler opens the form).
-      if (ev.target.closest('[data-edit]')) returnTo = 'calendar';
+      if (ev.target.closest('[data-edit]')) { closeCalSheet(); returnTo = 'calendar'; }
     });
     // Swipe between months.
     let x0 = null, y0 = null;
@@ -3178,7 +3211,9 @@
     if (currentView === 'today') renderToday();
   }
 
-  window.GutLog = { quickLog, syncWidget };
+  // Android back button: close the calendar pop-up first. Returns whether it handled it.
+  function back() { return closeCalSheet(); }
+  window.GutLog = { quickLog, syncWidget, back };
 
   // ---------- Init ----------
 

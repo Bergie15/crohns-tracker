@@ -185,8 +185,20 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Back closes an open pop-up in the page first (the calendar day sheet). */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (!pageLoaded) {
+            defaultBack()
+            return
+        }
+        web.evaluateJavascript("!!(window.GutLog && GutLog.back && GutLog.back())") { handled ->
+            if (handled != "true") defaultBack()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun defaultBack() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 
