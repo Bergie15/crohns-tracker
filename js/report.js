@@ -373,8 +373,9 @@
 
   const needsPasscode = fragment => { const p = parse(fragment); return !!(p && p.encrypted); };
 
-  // Fragment → model. Throws Error('format' | 'passcode' | 'browser').
-  async function decode(fragment, passcode) {
+  // Fragment → whatever was encoded (a report, or a backup of the whole log).
+  // Throws Error('format' | 'passcode' | 'browser').
+  async function decodeData(fragment, passcode) {
     const p = parse(fragment);
     if (!p) throw new Error('format');
     let bytes;
@@ -396,8 +397,12 @@
       if (typeof DecompressionStream !== 'function') throw new Error('browser');
       try { bytes = await pipe(bytes, new DecompressionStream('deflate-raw')); } catch (e) { throw new Error('format'); }
     }
-    let model;
-    try { model = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('format'); }
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('format'); }
+  }
+
+  // Fragment → report model.
+  async function decode(fragment, passcode) {
+    const model = await decodeData(fragment, passcode);
     if (!model || typeof model !== 'object' || model.v !== 1) throw new Error('format');
     return model;
   }
@@ -415,5 +420,5 @@
     return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
   }
 
-  window.GutLogReport = { CSS, render, encode, decode, needsPasscode, suggestPasscode };
+  window.GutLogReport = { CSS, render, encode, decode, decodeData, needsPasscode, suggestPasscode };
 })();
