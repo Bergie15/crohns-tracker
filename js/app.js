@@ -191,8 +191,18 @@
     drink: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.5 16a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3L6 4zM6.7 10h10.6"/></svg>',
     day: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     infusion: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>',
-    cramp: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>'
+    cramp: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>',
+    event: '<svg class="entry-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'
   };
+
+  // Calendar events (appointments, tests, meds, trips). Colors live in CSS (.ev-<id>).
+  const EVENT_KINDS = [
+    { id: 'appt', label: 'Appointment' },
+    { id: 'test', label: 'Test / procedure' },
+    { id: 'meds', label: 'Meds / pharmacy' },
+    { id: 'other', label: 'Other' }
+  ];
+  const EVENT_KIND_BY_ID = Object.fromEntries(EVENT_KINDS.map(k => [k.id, k]));
 
   // ---------- Storage ----------
 
@@ -366,6 +376,7 @@
     if (name === 'today') renderToday();
     if (name === 'report') renderReport();
     if (name === 'history') renderHistory();
+    if (name === 'calendar') renderCalendar();
     if (name === 'insights') renderInsights();
     if (name === 'triggers') renderTriggers();
     if (name === 'settings') { renderSettings(); renderSampleCard(); drawInfSchedule(); }
@@ -381,7 +392,8 @@
     drink: $('#drink-form'),
     day: $('#day-form'),
     infusion: $('#infusion-form'),
-    cramp: $('#cramp-form')
+    cramp: $('#cramp-form'),
+    event: $('#event-form')
   };
   const TITLES = {
     bm: ['Log a bowel movement', 'Edit bowel movement'],
@@ -389,11 +401,19 @@
     drink: ['Log a drink', 'Edit drink'],
     day: ['Daily check-in', 'Edit check-in'],
     infusion: ['Log an infusion', 'Edit infusion'],
-    cramp: ['Log cramping', 'Edit cramping']
+    cramp: ['Log cramping', 'Edit cramping'],
+    event: ['Add an event', 'Edit event']
   };
-  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion', cramp: 'Save cramping' };
+  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion', cramp: 'Save cramping', event: 'Save event' };
   let logType = 'bm';
   const form = forms.bm;
+  // Where to go after saving, deleting or cancelling a form opened from the calendar.
+  let returnTo = null;
+  function leaveLog(fallback) {
+    const to = returnTo || fallback;
+    returnTo = null;
+    showView(to);
+  }
 
   function radios(name, options, checkedId) {
     return options.map(o => `
@@ -424,7 +444,7 @@
     f.reset();
     f.elements.id.value = '';
     setEditing(type, false);
-    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion, cramp: resetCramp })[type]();
+    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion, cramp: resetCramp, event: resetEvent })[type]();
   }
   const resetAllForms = () => Object.keys(forms).forEach(resetForm);
 
@@ -433,7 +453,7 @@
     if (!forms[type]) return;
     resetForm(type);
     forms[type].elements.id.value = entry.id;
-    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion, cramp: fillCramp })[type](entry);
+    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion, cramp: fillCramp, event: fillEvent })[type](entry);
     setEditing(type, true);
     setLogType(type);
   }
@@ -465,7 +485,7 @@
     toast(wasEditing ? 'Changes saved' : msg);
     resetForm(f.dataset.type);
     updateHeader();
-    showView(wasEditing && f.dataset.type !== 'day' ? 'history' : 'today');
+    leaveLog(f.dataset.type === 'event' ? 'calendar' : wasEditing && f.dataset.type !== 'day' ? 'history' : 'today');
     return true;
   }
 
@@ -479,7 +499,7 @@
     toast('Entry deleted');
     resetForm(f.dataset.type);
     updateHeader();
-    showView('history');
+    leaveLog(f.dataset.type === 'event' ? 'calendar' : 'history');
   }
 
   // Things on the log screen that depend on other entries.
@@ -913,7 +933,8 @@
     mood: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     infusion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>',
-    cramp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>'
+    cramp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>',
+    event: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'
   };
 
   let selDay = dayKey(new Date());
@@ -1037,6 +1058,7 @@
         <div class="row-actions"><button type="button" class="chip-btn" data-open="day">${check ? 'Edit check-in' : 'Add sleep hours & notes'}</button></div>
       </div>
 
+      ${comingUpCard()}
       ${infusionCard()}
 
       <div class="card">
@@ -1086,7 +1108,7 @@
   }
 
   function dayTimeline() {
-    const items = entriesOnDay(selDay).filter(e => e.type !== 'day');
+    const items = entriesOnDay(selDay).filter(e => e.type !== 'day' && e.type !== 'event');
     if (!items.length) return '<p class="muted">Everything you log for this day shows up here. Tap an item to edit it.</p>';
     return `<ul class="mini-list">${items.map(e => {
       let text;
@@ -1133,6 +1155,7 @@
       if (type === 'drink') $('#f-drink-when').value = when;
       if (type === 'infusion') $('#f-inf-when').value = when;
       if (type === 'cramp') $('#f-cramp-when').value = when;
+      if (type === 'event') $('#f-ev-date').value = selDay;
       if (type === 'day') loadDay(selDay);
     }
     setLogType(type);
@@ -1415,6 +1438,276 @@
     return isWearingOff(c)
       ? 'Symptoms were worse in the weeks before the next infusion than just after one. That pattern is sometimes called "wearing off" and is worth mentioning to your doctor.'
       : 'Symptoms were about the same early and late in the cycle.';
+  }
+
+  // --- Calendar event ---
+
+  function buildEventForm() {
+    $('#ev-kind-group').innerHTML = radios('evKind', EVENT_KINDS, 'appt');
+    forms.event.addEventListener('submit', onSubmitEvent);
+  }
+
+  function resetEvent() {
+    $('#f-ev-date').value = dayKey(new Date());
+    setRadio(forms.event, 'evKind', 'appt');
+  }
+
+  function fillEvent(entry) {
+    $('#f-ev-title').value = entry.title || '';
+    setRadio(forms.event, 'evKind', EVENT_KIND_BY_ID[entry.kind] ? entry.kind : 'other');
+    $('#f-ev-date').value = entry.date || '';
+    $('#f-ev-time').value = entry.time || '';
+    $('#f-ev-end').value = entry.endDate || '';
+    $('#f-ev-notes').value = entry.notes || '';
+  }
+
+  function onSubmitEvent(ev) {
+    ev.preventDefault();
+    const f = forms.event;
+    const title = $('#f-ev-title').value.trim();
+    if (!title) { toast('Give the event a name.'); $('#f-ev-title').focus(); return; }
+    const date = $('#f-ev-date').value;
+    if (!isKeyStr(date)) { toast('Pick a date.'); $('#f-ev-date').focus(); return; }
+    const time = /^\d{2}:\d{2}$/.test($('#f-ev-time').value) ? $('#f-ev-time').value : '';
+    let end = $('#f-ev-end').value;
+    if (end && !isKeyStr(end)) end = '';
+    if (end && end < date) { toast('The end date should be on or after the start.'); return; }
+    if (end && daysBetween(date, end) > 366) { toast('Events can last up to a year.'); return; }
+    const when = dateFromKey(date);
+    when.setHours(time ? Number(time.slice(0, 2)) : 0, time ? Number(time.slice(3)) : 0, 0, 0);
+    saveEntry(f, {
+      type: 'event',
+      ts: when.toISOString(),
+      date,
+      endDate: end && end !== date ? end : null,
+      time,
+      title: title.slice(0, 80),
+      kind: checkedVal(f, 'evKind') || 'other',
+      notes: $('#f-ev-notes').value.trim()
+    }, 'Event saved');
+  }
+
+  const isKeyStr = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+  const daysBetween = (a, b) => Math.round((dateFromKey(b) - dateFromKey(a)) / 86400000);
+  function addDaysKey(k, n) { const d = dateFromKey(k); d.setDate(d.getDate() + n); return dayKey(d); }
+  function fmtClock(hhmm) {
+    const d = new Date(2000, 0, 1, Number(hhmm.slice(0, 2)), Number(hhmm.slice(3)));
+    return fmtTime(d);
+  }
+  function eventWhen(e) {
+    if (e.endDate) return `${fmtShortDate(dateFromKey(e.date))} – ${fmtShortDate(dateFromKey(e.endDate))}`;
+    return e.time ? fmtClock(e.time) : 'All day';
+  }
+  function eventHtml(e) {
+    const kind = EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other;
+    return entryShell(e, ICONS.event, e.title || 'Event', `<span class="entry-meta"><i class="ev-dot ev-${esc(kind.id)}"></i>${esc(kind.label)}</span>`, eventWhen(e));
+  }
+
+  // Today: appointments coming up in the next two weeks.
+  function comingUpCard() {
+    const today = dayKey(new Date());
+    const until = addDaysKey(today, 14);
+    const list = entriesOf('event')
+      .filter(e => isKeyStr(e.date) && (e.endDate || e.date) >= today && e.date <= until)
+      .sort((a, b) => a.ts.localeCompare(b.ts))
+      .slice(0, 4);
+    if (!list.length) return '';
+    const when = e => {
+      if (e.date <= today) return e.endDate && e.date < today ? `Until ${fmtShortDate(dateFromKey(e.endDate))}` : `Today${e.time ? ' ' + fmtClock(e.time) : ''}`;
+      const n = daysBetween(today, e.date);
+      const day = n === 1 ? 'Tomorrow' : dateFromKey(e.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      return day + (e.time ? ' ' + fmtClock(e.time) : '');
+    };
+    return `<div class="card">
+      <div class="card-head"><span class="card-icon">${ICON.event}</span><h3>Coming up</h3><button type="button" class="link-inline" data-goto="calendar">Calendar</button></div>
+      <ul class="mini-list">${list.map(e => `<li><span class="t">${esc(when(e))}</span><button type="button" data-edit="${esc(e.id)}"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(e.title || 'Event')}</b></button></li>`).join('')}</ul>
+    </div>`;
+  }
+
+  // ---------- Calendar ----------
+  //
+  // A month grid: events (multi-day ones as bars across the week), logged
+  // infusions, the next infusions due, and a dot for how each day went.
+
+  let calMonth = null; // first day of the shown month
+  let calSel = dayKey(new Date());
+
+  function calItems(from, to) {
+    // Every item that touches [from, to], as { key, start, end, cls, label, id, multi, time }.
+    const items = [];
+    entriesOf('event').forEach(e => {
+      if (!isKeyStr(e.date)) return;
+      const end = isKeyStr(e.endDate) && e.endDate > e.date ? e.endDate : e.date;
+      if (end < from || e.date > to) return;
+      const kind = EVENT_KIND_BY_ID[e.kind] ? e.kind : 'other';
+      items.push({ start: e.date, end, cls: 'ev-' + kind, label: e.title || 'Event', id: e.id, multi: end !== e.date, time: e.time || '' });
+    });
+    entriesOf('infusion').forEach(e => {
+      const k = dayKey(new Date(e.ts));
+      if (k >= from && k <= to) items.push({ start: k, end: k, cls: 'ev-inf', label: infName(e), id: e.id, multi: false, time: '' });
+    });
+    const st = infusionStatus();
+    if (st && st.due) {
+      [st.due, ...st.upcoming].forEach((d, i) => {
+        const k = dayKey(d);
+        if (k >= from && k <= to) items.push({ start: k, end: k, cls: 'ev-due', label: i ? 'Infusion' : 'Infusion due', id: null, multi: false, time: '' });
+      });
+    }
+    return items;
+  }
+
+  function renderCalendar() {
+    if (!calMonth) { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1, 12); }
+    const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+    const today = dayKey(new Date());
+    $('#calendar-title').innerHTML = `${esc(calMonth.toLocaleDateString([], { month: 'long' }))}<small>${y}</small>`;
+    const thisMonth = new Date().getFullYear() === y && new Date().getMonth() === mo;
+    $('#btn-cal-today').classList.toggle('hidden', thisMonth);
+
+    const first = new Date(y, mo, 1, 12);
+    const gridStart = dayKey(new Date(y, mo, 1 - first.getDay(), 12));
+    const last = new Date(y, mo + 1, 0, 12);
+    const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+    const gridEnd = addDaysKey(gridStart, weeks * 7 - 1);
+    const items = calItems(gridStart, gridEnd);
+
+    // Bowel movements by day, for the status dot.
+    const bmsByDay = new Map();
+    store.entries.forEach(e => {
+      if (e.type !== 'bm') return;
+      const k = dayKey(new Date(e.ts));
+      if (k < gridStart || k > gridEnd) return;
+      if (!bmsByDay.has(k)) bmsByDay.set(k, []);
+      bmsByDay.get(k).push(e);
+    });
+
+    const MAX_ROWS = 3;
+    const heads = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => `<div class="mc-wd" aria-hidden="true">${d}</div>`).join('');
+    let html = '';
+    for (let w = 0; w < weeks; w++) {
+      const wStart = addDaysKey(gridStart, w * 7), wEnd = addDaysKey(wStart, 6);
+      // Multi-day bars get a fixed lane for the whole week so they line up.
+      const bars = items.filter(it => it.multi && it.start <= wEnd && it.end >= wStart)
+        .sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+      const lanes = [];
+      bars.forEach(b => {
+        const s = b.start < wStart ? wStart : b.start, e = b.end > wEnd ? wEnd : b.end;
+        let lane = lanes.findIndex(l => l.every(o => o.e < s || o.s > e));
+        if (lane < 0) { lane = lanes.length; lanes.push([]); }
+        lanes[lane].push({ s, e });
+        b.lane = lane;
+      });
+      for (let i = 0; i < 7; i++) {
+        const k = addDaysKey(wStart, i);
+        const dt = dateFromKey(k);
+        const rows = [];
+        const usedLanes = bars.filter(b => b.start <= k && b.end >= k);
+        const nLanes = usedLanes.length ? Math.max(...usedLanes.map(b => b.lane)) + 1 : 0;
+        for (let l = 0; l < nLanes; l++) {
+          const b = usedLanes.find(x => x.lane === l);
+          if (!b) { rows.push('<span class="mc-chip gap" aria-hidden="true"></span>'); continue; }
+          const contL = b.start < k && i > 0, contR = b.end > k && i < 6;
+          const showLabel = b.start === k || i === 0;
+          rows.push(`<span class="mc-chip ${b.cls}${contL ? ' cont-l' : ''}${contR ? ' cont-r' : ''}">${showLabel ? esc(b.label) : '&nbsp;'}</span>`);
+        }
+        items.filter(it => !it.multi && it.start === k)
+          .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
+          .forEach(it => rows.push(`<span class="mc-chip ${it.cls}">${esc(it.label)}</span>`));
+        const visible = rows.length > MAX_ROWS ? rows.slice(0, MAX_ROWS - 1) : rows;
+        const more = rows.length - visible.length;
+        const st = dayStatus(bmsByDay.get(k) || []);
+        const n = (bmsByDay.get(k) || []).length;
+        const label = `${dt.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${plural(n, 'bowel movement')}` : ''}${rows.length ? `, ${plural(rows.length, 'item')}` : ''}`;
+        html += `<button type="button" class="mc-day${dt.getMonth() !== mo ? ' out' : ''}${k === today ? ' today' : ''}${k === calSel ? ' sel' : ''}" data-cday="${k}" aria-label="${esc(label)}" aria-pressed="${k === calSel}">
+          <span class="mc-top"><span class="mc-num">${dt.getDate()}</span>${st ? `<span class="mc-gut ${st[0]}" title="${esc(st[1])}">${n}</span>` : ''}</span>
+          ${visible.join('')}${more ? `<span class="mc-more">+${more} more</span>` : ''}
+        </button>`;
+      }
+    }
+    $('#mcal').innerHTML = `<div class="mc-grid">${heads}${html}</div>`;
+    $('#mcal-legend').innerHTML = `<span><i class="mc-gut ok"></i>Normal day</span><span><i class="mc-gut watch"></i>Watch</span><span><i class="mc-gut alert"></i>Blood</span><span class="muted">The number is bowel movements that day.</span>`;
+    renderCalDay();
+  }
+
+  function renderCalDay() {
+    const k = calSel;
+    const d = dateFromKey(k);
+    const items = calItems(k, k);
+    const events = entriesOf('event').filter(e => isKeyStr(e.date) && e.date <= k && (e.endDate || e.date) >= k)
+      .sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.ts.localeCompare(b.ts));
+    const infusions = entriesOf('infusion').filter(e => dayKey(new Date(e.ts)) === k);
+    const due = items.find(it => it.cls === 'ev-due');
+    const bms = entriesOnDay(k, 'bm');
+    const cramps = entriesOnDay(k, 'cramp');
+    const st = dayStatus(bms);
+    const future = k > dayKey(new Date());
+    const gut = [];
+    if (bms.length) {
+      gut.push(plural(bms.length, 'bowel movement'));
+      const maxPain = Math.max(...bms.map(e => e.pain || 0));
+      if (maxPain) gut.push(`pain up to ${maxPain}/10`);
+      const loose = bms.filter(e => e.bristol >= 6).length;
+      if (loose) gut.push(`${loose} liquid`);
+      if (bms.some(hasBlood)) gut.push('blood');
+    }
+    if (cramps.length) gut.push(plural(cramps.length, 'cramping episode'));
+    $('#cal-day').innerHTML = `<div class="card cal-day-card">
+      <div class="card-head"><h3>${esc(fmtDayHeading(d))}</h3>${st ? `<span class="status-pill ${st[0]}">${esc(st[1])}</span>` : ''}</div>
+      ${events.map(eventHtml).join('')}
+      ${infusions.map(infusionHtml).join('')}
+      ${due ? `<p class="muted cal-due"><i class="ev-dot ev-due"></i>${esc(due.label)} (every ${infWeeks()} weeks)</p>` : ''}
+      ${!events.length && !infusions.length && !due ? '<p class="muted">Nothing planned.</p>' : ''}
+      ${future ? '' : `<p class="cal-gut">${gut.length ? esc(gut.join(' · ')) : 'No symptoms logged.'}</p>`}
+      <div class="row-actions">
+        <button type="button" class="chip-btn accent" id="btn-cal-add-day">+ Add event</button>
+        ${future ? '' : `<button type="button" class="chip-btn" data-cal-open="${k}">Open in Today</button>`}
+      </div>
+    </div>`;
+  }
+
+  function shiftMonth(n) {
+    calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + n, 1, 12);
+    const t = new Date();
+    calSel = calMonth.getFullYear() === t.getFullYear() && calMonth.getMonth() === t.getMonth() ? dayKey(t) : dayKey(calMonth);
+    renderCalendar();
+  }
+
+  function addEventOn(k) {
+    selDay = k;
+    openLog('event');
+    $('#f-ev-date').value = k;
+    returnTo = 'calendar';
+  }
+
+  function bindCalendar() {
+    $('#btn-cal-prev').addEventListener('click', () => shiftMonth(-1));
+    $('#btn-cal-next').addEventListener('click', () => shiftMonth(1));
+    $('#btn-cal-today').addEventListener('click', () => { calMonth = null; calSel = dayKey(new Date()); renderCalendar(); });
+    $('#btn-cal-add').addEventListener('click', () => addEventOn(calSel));
+    $('#mcal').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-cday]');
+      if (!b) return;
+      calSel = b.dataset.cday;
+      const d = dateFromKey(calSel);
+      if (d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1, 12);
+      renderCalendar();
+    });
+    $('#cal-day').addEventListener('click', ev => {
+      if (ev.target.closest('#btn-cal-add-day')) { addEventOn(calSel); return; }
+      const open = ev.target.closest('[data-cal-open]');
+      if (open) { selDay = open.dataset.calOpen; showView('today'); return; }
+      // Editing from here comes back to the calendar (the document handler opens the form).
+      if (ev.target.closest('[data-edit]')) returnTo = 'calendar';
+    });
+    // Swipe between months.
+    let x0 = null, y0 = null;
+    $('#mcal').addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; }, { passive: true });
+    $('#mcal').addEventListener('touchend', ev => {
+      if (x0 == null) return;
+      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) shiftMonth(dx < 0 ? 1 : -1);
+    }, { passive: true });
   }
 
   // ---------- History ----------
@@ -2619,6 +2912,19 @@
         const next = new Date(t); next.setDate(next.getDate() + 56);
         add({ type: 'infusion', ts: iso(t), med: 'vedolizumab', medName: '', dose: '300 mg', location: 'Infusion center', nextDue: dayKey(next) });
       });
+      const evAt = (offset, title, kind, time = '', len = 0) => {
+        const k = dayKey(new Date(day0 + offset * 86400000 + 12 * H));
+        const t = dateFromKey(k);
+        if (time) t.setHours(Number(time.slice(0, 2)), Number(time.slice(3)), 0, 0); else t.setHours(0, 0, 0, 0);
+        add({ type: 'event', ts: iso(t), date: k, endDate: len ? addDaysKey(k, len) : null, time, title, kind });
+      };
+      evAt(-13, 'GI follow-up', 'appt', '09:30');
+      evAt(-1, 'Blood work', 'test', '08:00');
+      evAt(2, 'Pick up meds', 'meds');
+      evAt(5, 'GI visit', 'appt', '10:15');
+      evAt(9, 'Fecal calprotectin', 'test');
+      evAt(12, 'Trip', 'other', '', 3);
+      evAt(20, 'Refill budesonide', 'meds');
       saveStore();
       toast('Sample data loaded');
     }
@@ -2712,14 +3018,14 @@
     const header = ['type', 'date', 'time', 'bristol_type', 'bristol_description', 'pain_0_10', 'urgency', 'abnormalities', 'color',
       'meal', 'foods', 'food_tags', 'portion', 'drink', 'amount_oz', 'stress_1_5', 'sleep_hours', 'sleep_quality_1_5',
       'infusion_medication', 'infusion_dose', 'infusion_location', 'next_infusion_due',
-      'cramp_severity_0_10', 'cramp_duration_min', 'cramp_location', 'notes'];
-    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in', infusion: 'infusion', cramp: 'cramping' };
+      'cramp_severity_0_10', 'cramp_duration_min', 'cramp_location', 'event_title', 'event_kind', 'event_end_date', 'notes'];
+    const TYPE_NAMES = { bm: 'bowel movement', meal: 'food', drink: 'drink', day: 'check-in', infusion: 'infusion', cramp: 'cramping', event: 'event' };
     const rows = store.entries.filter(e => TYPE_NAMES[e.type]).sort((a, b) => a.ts.localeCompare(b.ts)).map(e => {
       const d = new Date(e.ts);
       const row = {
         type: TYPE_NAMES[e.type],
-        date: e.type === 'day' ? e.date : dayKey(d),
-        time: e.type === 'day' ? '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        date: e.type === 'day' || e.type === 'event' ? e.date : dayKey(d),
+        time: e.type === 'day' ? '' : e.type === 'event' ? e.time || '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`,
         notes: e.notes
       };
       if (e.type === 'bm') Object.assign(row, {
@@ -2735,6 +3041,7 @@
       if (e.type === 'drink') Object.assign(row, { drink: (DRINK_BY_ID[e.drink] || {}).label, amount_oz: e.oz });
       if (e.type === 'day') Object.assign(row, { stress_1_5: e.stress, sleep_hours: e.sleepHours, sleep_quality_1_5: e.sleepQuality });
       if (e.type === 'cramp') Object.assign(row, { cramp_severity_0_10: e.severity, cramp_duration_min: e.duration, cramp_location: e.location && CRAMP_LOC_BY_ID[e.location] ? CRAMP_LOC_BY_ID[e.location].label : '' });
+      if (e.type === 'event') Object.assign(row, { event_title: e.title, event_kind: (EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other).label, event_end_date: e.endDate || '' });
       if (e.type === 'infusion') Object.assign(row, { infusion_medication: infName(e), infusion_dose: e.dose, infusion_location: e.location, next_infusion_due: e.nextDue || '' });
       return header.map(h => csvCell(row[h])).join(',');
     });
@@ -2748,6 +3055,7 @@
     if (e.type === 'drink') return typeof e.drink === 'string';
     if (e.type === 'day') return typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
     if (e.type === 'infusion') return typeof e.med === 'string';
+    if (e.type === 'event') return isKeyStr(e.date) && typeof e.title === 'string' && (e.endDate == null || isKeyStr(e.endDate));
     if (e.type === 'cramp') return e.severity == null || (Number.isInteger(e.severity) && e.severity >= 0 && e.severity <= 10);
     return true; // unknown future types are kept as-is
   }
@@ -2882,6 +3190,7 @@
     buildDayForm();
     buildInfusionForm();
     buildCrampForm();
+    buildEventForm();
     drawInfSchedule = buildInfSchedule();
     buildRangeGroup();
     buildThemeGroup();
@@ -2890,12 +3199,13 @@
     setLogType('bm');
     updateHeader();
     bindToday();
+    bindCalendar();
 
     $('#btn-log-back').addEventListener('click', () => {
       const editing = Object.keys(forms).some(t => t !== 'day' && forms[t].elements.id.value);
       endQuickMode();
       Object.keys(forms).forEach(t => { if (forms[t].elements.id.value && t !== 'day') resetForm(t); });
-      showView(editing ? 'history' : 'today');
+      leaveLog(editing ? 'history' : 'today');
     });
     $('#report-range').addEventListener('change', ev => { reportRange = ev.target.value; renderReport(); });
 
@@ -2951,7 +3261,7 @@
         if (NATIVE) NATIVE.quickDone('');
         return;
       }
-      showView('history');
+      leaveLog(b.closest('form').dataset.type === 'event' ? 'calendar' : 'history');
     }));
     $$('.btn-delete').forEach(b => b.addEventListener('click', onDelete));
     $('#history-filter').addEventListener('change', ev => {
@@ -2961,6 +3271,7 @@
 
     $$('.tab').forEach(t => t.addEventListener('click', () => {
       endQuickMode();
+      returnTo = null;
       if (t.dataset.view === 'log') Object.keys(forms).forEach(type => { if (forms[type].elements.id.value && type !== 'day') resetForm(type); });
       showView(t.dataset.view);
     }));
@@ -2995,6 +3306,7 @@
       store = loadStore();
       updateHeader();
       if (currentView === 'history') renderHistory();
+      if (currentView === 'calendar') renderCalendar();
       if (currentView === 'insights') renderInsights();
       if (currentView === 'triggers') renderTriggers();
       if (currentView === 'log') refreshLogExtras();

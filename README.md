@@ -15,7 +15,8 @@ The Android app and the web app keep separate data. Move entries between them wi
 
 | Tab | |
 |---|---|
-| **Today** | Tap a Bristol type (or **Gas only**, which counts as a bowel movement), add details (urgency, blood, mucus, pain) and **Log**; one-tap **cramping** (mild/moderate/severe); plus the day's food, fluids, stress/sleep check-in and next infusion. **+** opens full forms (food, drink, check-in, cramping, infusion) |
+| **Today** | Tap a Bristol type (or **Gas only**, which counts as a bowel movement), add details (urgency, blood, mucus, pain) and **Log**; one-tap **cramping** (mild/moderate/severe); plus the day's food, fluids, stress/sleep check-in and next infusion. **+** opens full forms (food, drink, check-in, cramping, infusion, appointment/event) |
+| **Calendar** | Month view of appointments, tests, meds pickups and trips (**+** to add; multi-day events show as bars), logged and upcoming infusions, and a colored count of each day's bowel movements. Tap a day for details. Today shows what's **coming up** in the next 2 weeks |
 | **History** | Everything by day; tap to edit or delete |
 | **Insights** | Totals for urgency, blood and mucus, trend line, symptom calendar, infusion-cycle comparison, and the **doctor report** |
 | **Triggers** | Foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections |
