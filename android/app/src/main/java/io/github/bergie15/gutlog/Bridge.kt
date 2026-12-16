@@ -9,7 +9,24 @@ class Bridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun persist(json: String) {
         Store.write(activity, json)
-        BristolWidget.updateAll(activity)
+        Today.updateWidgets(activity)
+    }
+
+    /** Next infusion and upcoming events, for the widgets' header. */
+    @JavascriptInterface
+    fun setSummary(json: String) {
+        Today.saveSummary(activity, json)
+        Today.updateWidgets(activity)
+    }
+
+    /** Widget entries undone after the app saved them (JSON array of ids). */
+    @JavascriptInterface
+    fun takeDeleted(): String = Store.deleted(activity)
+
+    /** The app has removed these ids from its store. */
+    @JavascriptInterface
+    fun ackDeleted(idsJson: String) {
+        Store.ackDeleted(activity, idsJson)
     }
 
     /** The mirrored store, or "" if there isn't one. */

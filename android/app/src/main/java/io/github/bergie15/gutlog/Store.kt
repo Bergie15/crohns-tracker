@@ -9,6 +9,7 @@ import java.io.File
  * App-private files, included in Android's automatic backup:
  *  - a copy of the web app's whole store (written by the app on every save)
  *  - entries logged from the widget that the app hasn't picked up yet
+ *  - ids of widget entries undone after the app already saved them
  */
 object Store {
     private const val FILE = "gutlog-store.json"
@@ -46,6 +47,51 @@ object Store {
     }
 
     fun pending(context: Context): String = synchronized(lock) { pendingArray(context).toString() }
+
+    /** Take back an entry the widget just logged. False if the app already has it. */
+    fun removePending(context: Context, id: String): Boolean = synchronized(lock) {
+        val arr = pendingArray(context)
+        val keep = JSONArray()
+        var found = false
+        for (i in 0 until arr.length()) {
+            val e = arr.optJSONObject(i) ?: continue
+            if (e.optString("id") == id) found = true else keep.put(e)
+        }
+        if (found) writeAtomic(context, PENDING, keep.toString())
+        found
+    }
+
+    // --- Widget entries undone after the app already saved them ---
+
+    private const val DELETED = "widget-deleted.json"
+
+    private fun deletedArray(context: Context): JSONArray =
+        try { JSONArray(readFile(context, DELETED) ?: "[]") } catch (_: Exception) { JSONArray() }
+
+    fun addDeleted(context: Context, id: String) = synchronized(lock) {
+        val arr = deletedArray(context)
+        arr.put(id)
+        writeAtomic(context, DELETED, arr.toString())
+    }
+
+    fun deleted(context: Context): String = synchronized(lock) { deletedArray(context).toString() }
+
+    fun deletedIds(context: Context): Set<String> = synchronized(lock) {
+        val arr = deletedArray(context)
+        (0 until arr.length()).map { arr.optString(it) }.toSet()
+    }
+
+    /** The app has removed these ids from its store. */
+    fun ackDeleted(context: Context, idsJson: String) = synchronized(lock) {
+        val done = try {
+            val a = JSONArray(idsJson)
+            (0 until a.length()).map { a.optString(it) }.toSet()
+        } catch (_: Exception) { emptySet() }
+        val arr = deletedArray(context)
+        val keep = JSONArray()
+        for (i in 0 until arr.length()) if (arr.optString(i) !in done) keep.put(arr.optString(i))
+        writeAtomic(context, DELETED, keep.toString())
+    }
 
     /** Remove entries the app has saved into its own store. */
     fun ackPending(context: Context, idsJson: String) = synchronized(lock) {

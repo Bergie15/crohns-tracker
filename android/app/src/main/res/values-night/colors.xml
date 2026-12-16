@@ -16,4 +16,8 @@
     <color name="widget_danger">#F07A7A</color>
     <color name="widget_flag">#3A1C1C</color>
     <color name="widget_log_text">#04231E</color>
+    <color name="widget_warn">#F0A84A</color>
+    <color name="widget_cramp">#C39AF0</color>
+    <color name="widget_cramp_soft">#2C1F3D</color>
+    <color name="widget_cramp_text">#1A1026</color>
 </resources>

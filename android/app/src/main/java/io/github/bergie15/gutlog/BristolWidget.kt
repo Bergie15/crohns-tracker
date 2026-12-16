@@ -12,10 +12,10 @@ import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Home-screen widget that is the whole bowel movement form: Bristol type,
- * pain, urgency, blood, other symptoms and color, then Log. The entry is
- * timed when Log is tapped and queued in [Store]; the app adds it to the main
- * log the next time it opens.
+ * The full home-screen log (4 x 4): Bristol type, pain, urgency, blood or
+ * mucus and when it happened, then Log. A Bowel / Cramp switch turns the pain
+ * row into cramp severity. Entries are queued in [Store]; the app adds them
+ * to the main log the next time it opens. Undo takes the last one back.
  */
 class BristolWidget : AppWidgetProvider() {
 
@@ -35,40 +35,29 @@ class BristolWidget : AppWidgetProvider() {
         }
         val value = intent.getIntExtra(EXTRA_VALUE, 0)
         val d = Draft.load(context, id)
+        // Any tap other than Undo dismisses the "logged" bar.
+        if (intent.action != ACTION_UNDO) d.clearLogged()
         when (intent.action) {
+            ACTION_MODE -> { d.mode = value; d.pain = 0 }
             ACTION_TYPE -> d.type = if (d.type == value) 0 else value
-            ACTION_PAIN -> d.pain = value
+            ACTION_PAIN -> d.pain = if (d.mode == Draft.MODE_CRAMP && d.pain == value) 0 else value
             ACTION_URGENCY -> d.urgency = value
             ACTION_ABN -> d.abn = d.abn xor (1 shl value)
-            ACTION_COLOR -> d.color = if (d.color == value) -1 else value
+            ACTION_WHEN -> d.whenIdx = value
             ACTION_CLEAR -> d.reset()
-            ACTION_LOG -> {
-                if (d.type in 1..Draft.GAS_ONLY) {
-                    val now = System.currentTimeMillis()
-                    Store.addPending(context, d.toEntry(now))
-                    val time = DateFormat.getTimeFormat(context).format(java.util.Date(now))
-                    d.message = if (d.type == Draft.GAS_ONLY) context.getString(R.string.widget_gas_logged, time)
-                    else context.getString(R.string.widget_logged, d.type, time)
-                    d.reset()
-                }
-            }
-            ACTION_CRAMP -> {
-                // Cramping is its own entry; the pain row is its severity.
-                val now = System.currentTimeMillis()
-                Store.addPending(context, d.toCrampEntry(now))
-                d.message = context.getString(R.string.widget_cramp_logged, DateFormat.getTimeFormat(context).format(java.util.Date(now)))
-                d.reset()
-            }
+            ACTION_LOG -> log(context, d)
+            ACTION_UNDO -> undo(context, d)
             ACTION_MORE -> {
                 // Continue in the app with whatever is selected so far.
-                val open = Intent(context, MainActivity::class.java)
-                    .setAction(MainActivity.ACTION_QUICK_LOG)
-                    .putExtra(MainActivity.EXTRA_BRISTOL, d.type)
-                    .putExtra(MainActivity.EXTRA_PAIN, d.pain)
-                    .putExtra(MainActivity.EXTRA_URGENCY, d.urgency)
-                    .putExtra(MainActivity.EXTRA_ABN, d.abnormalities().joinToString(","))
-                    .putExtra(MainActivity.EXTRA_COLOR, d.colorId() ?: "")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (d.mode == Draft.MODE_BM) {
+                    open.setAction(MainActivity.ACTION_QUICK_LOG)
+                        .putExtra(MainActivity.EXTRA_BRISTOL, d.type)
+                        .putExtra(MainActivity.EXTRA_PAIN, d.pain)
+                        .putExtra(MainActivity.EXTRA_URGENCY, d.urgency)
+                        .putExtra(MainActivity.EXTRA_ABN, d.abnormalities().joinToString(","))
+                        .putExtra(MainActivity.EXTRA_COLOR, "")
+                }
                 d.reset()
                 Draft.save(context, id, d)
                 update(context, AppWidgetManager.getInstance(context), id)
@@ -77,20 +66,39 @@ class BristolWidget : AppWidgetProvider() {
             }
         }
         Draft.save(context, id, d)
-        update(context, AppWidgetManager.getInstance(context), id)
+        Today.updateWidgets(context)
+    }
+
+    private fun log(context: Context, d: Draft) {
+        val millis = System.currentTimeMillis() - Draft.AGO_MINUTES.getOrElse(d.whenIdx) { 0 } * 60_000L
+        val time = DateFormat.getTimeFormat(context).format(java.util.Date(millis))
+        if (d.mode == Draft.MODE_CRAMP) {
+            val entry = d.toCrampEntry(millis)
+            Store.addPending(context, entry)
+            d.logged(entry, context.getString(R.string.widget_cramp_logged, time))
+        } else {
+            if (d.type !in 1..Draft.GAS_ONLY) return
+            val entry = d.toEntry(millis)
+            Store.addPending(context, entry)
+            d.logged(entry, if (d.type == Draft.GAS_ONLY) context.getString(R.string.widget_gas_logged, time)
+            else context.getString(R.string.widget_logged, d.type, time))
+        }
+        d.reset()
+        d.pain = 0
     }
 
     companion object {
         private const val PREFIX = "io.github.bergie15.gutlog.widget."
+        private const val ACTION_MODE = PREFIX + "MODE"
         private const val ACTION_TYPE = PREFIX + "TYPE"
         private const val ACTION_PAIN = PREFIX + "PAIN"
         private const val ACTION_URGENCY = PREFIX + "URGENCY"
         private const val ACTION_ABN = PREFIX + "ABN"
-        private const val ACTION_COLOR = PREFIX + "COLOR"
+        private const val ACTION_WHEN = PREFIX + "WHEN"
         private const val ACTION_CLEAR = PREFIX + "CLEAR"
         private const val ACTION_LOG = PREFIX + "LOG"
+        private const val ACTION_UNDO = PREFIX + "UNDO"
         private const val ACTION_MORE = PREFIX + "MORE"
-        private const val ACTION_CRAMP = PREFIX + "CRAMP"
         private const val EXTRA_VALUE = "value"
 
         // Bristol 1-7, then "Gas only" (Draft.GAS_ONLY).
@@ -100,31 +108,19 @@ class BristolWidget : AppWidgetProvider() {
             R.id.p6, R.id.p7, R.id.p8, R.id.p9, R.id.p10
         )
         private val URGENCY_IDS = intArrayOf(R.id.u0, R.id.u1, R.id.u2, R.id.u3)
-        // Same order as Draft.ABNORMALITIES.
-        private val ABN_IDS = intArrayOf(
-            R.id.a_blood_bright, R.id.a_blood_dark, R.id.a_black_tarry, R.id.a_mucus, R.id.a_pus,
-            R.id.a_undigested, R.id.a_greasy, R.id.a_foul, R.id.a_straining, R.id.a_incomplete, R.id.a_gas
-        )
-        // Shown in red when selected, like in the app.
-        private val FLAGGED = setOf("blood_bright", "blood_dark", "black_tarry", "pus")
-        // Same order as Draft.COLORS.
-        private val COLOR_IDS = intArrayOf(
-            R.id.c_brown, R.id.c_light_brown, R.id.c_dark_brown, R.id.c_yellow,
-            R.id.c_green, R.id.c_red, R.id.c_black, R.id.c_pale
-        )
-        private val COLOR_DOTS = intArrayOf(
-            R.drawable.dot_brown, R.drawable.dot_light_brown, R.drawable.dot_dark_brown, R.drawable.dot_yellow,
-            R.drawable.dot_green, R.drawable.dot_red, R.drawable.dot_black, R.drawable.dot_pale
-        )
-        private val COLOR_DOTS_ON = intArrayOf(
-            R.drawable.dot_brown_on, R.drawable.dot_light_brown_on, R.drawable.dot_dark_brown_on, R.drawable.dot_yellow_on,
-            R.drawable.dot_green_on, R.drawable.dot_red_on, R.drawable.dot_black_on, R.drawable.dot_pale_on
-        )
+        // The first four of Draft.ABNORMALITIES: bright red, dark, black/tarry, mucus.
+        private val ABN_IDS = intArrayOf(R.id.a_blood_bright, R.id.a_blood_dark, R.id.a_black_tarry, R.id.a_mucus)
+        private val WHEN_IDS = intArrayOf(R.id.w0, R.id.w1, R.id.w2, R.id.w3)
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, BristolWidget::class.java))
-            ids.forEach { update(context, manager, it) }
+            manager.getAppWidgetIds(ComponentName(context, BristolWidget::class.java)).forEach { update(context, manager, it) }
+        }
+
+        /** Undo the widget's last entry, whether or not the app has picked it up yet. */
+        fun undo(context: Context, d: Draft) {
+            if (d.lastId.isNotEmpty() && !Store.removePending(context, d.lastId)) Store.addDeleted(context, d.lastId)
+            d.clearLogged()
         }
 
         private fun tap(context: Context, id: Int, action: String, value: Int, code: Int): PendingIntent {
@@ -139,59 +135,73 @@ class BristolWidget : AppWidgetProvider() {
             )
         }
 
-        private fun RemoteViews.chip(viewId: Int, on: Boolean, flagged: Boolean = false) =
-            setInt(viewId, "setBackgroundResource", when {
-                !on -> R.drawable.widget_chip
-                flagged -> R.drawable.widget_chip_flag
-                else -> R.drawable.widget_chip_on
-            })
+        private fun RemoteViews.chip(viewId: Int, on: Boolean, onRes: Int = R.drawable.widget_chip_on) =
+            setInt(viewId, "setBackgroundResource", if (on) onRes else R.drawable.widget_chip)
+
+        /** Header shared by both widgets: today's count, status and what's next. */
+        fun header(context: Context, v: RemoteViews, head: Int, status: Int, next: Int) {
+            val t = Today.load(context)
+            v.setTextViewText(head, t.headline())
+            v.setTextViewText(status, t.statusLabel())
+            v.setTextColor(status, t.statusColor(context))
+            v.setTextViewText(next, t.next)
+            v.setViewVisibility(next, if (t.next.isEmpty()) View.GONE else View.VISIBLE)
+        }
 
         private fun update(context: Context, manager: AppWidgetManager, id: Int) {
             val d = Draft.load(context, id)
             val v = RemoteViews(context.packageName, R.layout.widget_bristol)
+            val cramp = d.mode == Draft.MODE_CRAMP
+
+            header(context, v, R.id.head, R.id.status, R.id.next)
+            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(R.id.header, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+
+            v.setOnClickPendingIntent(R.id.m_bm, tap(context, id, ACTION_MODE, Draft.MODE_BM, 600))
+            v.setOnClickPendingIntent(R.id.m_cramp, tap(context, id, ACTION_MODE, Draft.MODE_CRAMP, 601))
+            v.setInt(R.id.m_bm, "setBackgroundResource", if (cramp) R.drawable.widget_seg else R.drawable.widget_seg_on)
+            v.setInt(R.id.m_cramp, "setBackgroundResource", if (cramp) R.drawable.widget_seg_on else R.drawable.widget_seg)
+
+            v.setViewVisibility(R.id.types_row, if (cramp) View.GONE else View.VISIBLE)
+            v.setViewVisibility(R.id.bm_only, if (cramp) View.GONE else View.VISIBLE)
+            v.setTextViewText(R.id.pain_label, context.getString(if (cramp) R.string.widget_severity else R.string.widget_pain))
 
             TYPE_IDS.forEachIndexed { i, viewId ->
                 val type = i + 1
                 v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_TYPE, type, type))
-                v.setInt(viewId, "setBackgroundResource",
-                    if (d.type == type) R.drawable.widget_btn_on else R.drawable.widget_btn)
+                v.setInt(viewId, "setBackgroundResource", if (d.type == type) R.drawable.widget_btn_on else R.drawable.widget_btn)
             }
             PAIN_IDS.forEachIndexed { pain, viewId ->
                 v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_PAIN, pain, 100 + pain))
-                v.chip(viewId, d.pain == pain)
+                val on = d.pain == pain && !(cramp && pain == 0)
+                v.chip(viewId, on, if (cramp) R.drawable.widget_chip_cramp_on else R.drawable.widget_chip_on)
+                v.setTextColor(viewId, context.getColor(if (on && cramp) R.color.widget_cramp_text else R.color.widget_text))
             }
             URGENCY_IDS.forEachIndexed { level, viewId ->
                 v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_URGENCY, level, 200 + level))
-                v.chip(viewId, d.urgency == level, flagged = level == 3)
+                v.chip(viewId, d.urgency == level, if (level == 3) R.drawable.widget_chip_flag else R.drawable.widget_chip_on)
             }
             ABN_IDS.forEachIndexed { i, viewId ->
                 v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_ABN, i, 300 + i))
-                v.chip(viewId, d.abn and (1 shl i) != 0, flagged = Draft.ABNORMALITIES[i] in FLAGGED)
+                v.chip(viewId, d.abn and (1 shl i) != 0, if (i < 3) R.drawable.widget_chip_flag else R.drawable.widget_chip_on)
             }
-            COLOR_IDS.forEachIndexed { i, viewId ->
-                v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_COLOR, i, 400 + i))
-                v.setImageViewResource(viewId, if (d.color == i) COLOR_DOTS_ON[i] else COLOR_DOTS[i])
+            WHEN_IDS.forEachIndexed { i, viewId ->
+                v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_WHEN, i, 400 + i))
+                v.chip(viewId, d.whenIdx == i)
             }
             v.setOnClickPendingIntent(R.id.clear, tap(context, id, ACTION_CLEAR, 0, 500))
             v.setOnClickPendingIntent(R.id.more, tap(context, id, ACTION_MORE, 0, 501))
             v.setOnClickPendingIntent(R.id.log, tap(context, id, ACTION_LOG, 0, 502))
-            v.setOnClickPendingIntent(R.id.cramp, tap(context, id, ACTION_CRAMP, 0, 503))
+            v.setOnClickPendingIntent(R.id.undo, tap(context, id, ACTION_UNDO, 0, 503))
 
-            val ready = d.type in 1..Draft.GAS_ONLY
+            val ready = cramp || d.type in 1..Draft.GAS_ONLY
             v.setViewVisibility(R.id.log, if (ready) View.VISIBLE else View.GONE)
             v.setViewVisibility(R.id.logOff, if (ready) View.GONE else View.VISIBLE)
 
-            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            v.setOnClickPendingIntent(R.id.header, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
-
-            v.setTextViewText(R.id.status, when {
-                d.type == Draft.GAS_ONLY -> context.getString(R.string.widget_gas_status)
-                ready -> context.getString(
-                    R.string.type_name, d.type, context.resources.getStringArray(R.array.bristol_names)[d.type - 1]
-                )
-                d.message.isNotEmpty() -> d.message
-                else -> context.getString(R.string.widget_pick_type)
-            })
+            val showDone = d.canUndo()
+            v.setViewVisibility(R.id.done, if (showDone) View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.actions, if (showDone) View.GONE else View.VISIBLE)
+            v.setTextViewText(R.id.msg, d.message)
 
             manager.updateAppWidget(id, v)
         }

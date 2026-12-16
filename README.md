@@ -25,7 +25,7 @@ Three tabs and one **+** button:
 
 **Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF. Or **share it as a link**: the report travels inside the link (optionally locked with a passcode, and set to expire after 1–7 days), opens in any browser via `share.html`, and is never stored on a server.
 
-**Android widget:** the whole stool log form on your home screen (type or gas only, pain, urgency, blood, symptoms, color), timed when you tap **Log ✓**, plus a **Cramp** button that logs cramping using the pain row as severity. The app never has to open.
+**Android widgets:** a small **quick** widget (tap a stool type to log it now, with Undo; plus cramp and water) and a **full** one (type, pain, urgency, blood/mucus, "15 min ago" timing, or cramping). Both show today's count, how the day is going and the next infusion or appointment. The app never has to open.
 
 ## How it's built
 
