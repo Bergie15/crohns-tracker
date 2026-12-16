@@ -50,9 +50,11 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="0dp"
         android:layout_marginTop="6dp"
         android:orientation="horizontal"
+        android:layout_weight="0.8"
+        android:minHeight="36dp"
         android:background="@drawable/widget_btn"
         android:padding="3dp">
         <TextView
@@ -92,7 +94,7 @@
         android:layout_height="0dp"
         android:layout_marginTop="6dp"
         android:orientation="horizontal"
-        android:layout_weight="1"
+        android:layout_weight="1.7"
         android:minHeight="48dp">
         <LinearLayout
             android:id="@+id/b1"
@@ -348,9 +350,11 @@
         android:textStyle="bold" />
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="0dp"
         android:layout_marginTop="0dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:layout_weight="0.9"
+        android:minHeight="30dp">
         <TextView
             android:id="@+id/p0"
             android:layout_width="0dp"
@@ -520,7 +524,9 @@
     <LinearLayout
         android:id="@+id/bm_only"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="2.6"
+        android:minHeight="100dp"
         android:orientation="vertical">
         <TextView
             android:layout_width="match_parent"
@@ -534,9 +540,11 @@
             android:textStyle="bold" />
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="0dp"
             android:layout_marginTop="0dp"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:layout_weight="1"
+            android:minHeight="30dp">
             <TextView
                 android:id="@+id/u0"
                 android:layout_width="0dp"
@@ -610,9 +618,11 @@
             android:textStyle="bold" />
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="30dp"
+            android:layout_height="0dp"
             android:layout_marginTop="0dp"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:layout_weight="1"
+            android:minHeight="30dp">
             <TextView
                 android:id="@+id/a_blood_bright"
                 android:layout_width="0dp"
@@ -688,9 +698,11 @@
         android:textStyle="bold" />
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="30dp"
+        android:layout_height="0dp"
         android:layout_marginTop="0dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:layout_weight="0.9"
+        android:minHeight="30dp">
         <TextView
             android:id="@+id/w0"
             android:layout_width="0dp"
@@ -755,7 +767,9 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="42dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.1"
+        android:minHeight="42dp"
         android:layout_marginTop="8dp">
         <LinearLayout
             android:id="@+id/actions"
