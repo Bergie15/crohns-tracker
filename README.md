@@ -2,7 +2,7 @@
 
 A private tracker for Crohn's symptoms: log bowel movements on the **Bristol stool scale** with pain, urgency, blood and other symptoms, plus gas-only trips, **cramping, food, drinks, stress, sleep and infusions**. It shows trends, flags foods that tend to come before bad days, and makes a one-page report for your doctor.
 
-**Private by design:** all data stays on your device. Nothing is uploaded.
+**Private by design:** all data stays on your device; the app itself never goes online. In the Android app, **automatic backup** keeps a copy in a file you choose (e.g. in Google Drive, which uploads it), optionally locked with a passcode.
 
 ## Get it
 
@@ -21,7 +21,7 @@ Three tabs and one **+** button:
 | **Calendar** | **Month:** appointments, tests, meds pickups and trips (multi-day events as bars), logged and upcoming infusions, and two bubbles per day: bowel movements (colored by how the day went) and cramping (purple). Tap a day for a pop-up with its details. **List:** everything logged, by day; tap to edit |
 | **Insights** | **Overview:** three headline numbers (bowel movements a day, liquid a day, days with blood) against the previous period, one chart, then folding sections for pain, cramping, infusion cycle, food and drinks, stool types, time of day and a daily table. **Food triggers:** foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections. The **doctor report** is at the top and bottom |
 | **+** | Add anything: bowel movement, cramping or a drink (both save right in the sheet), food, check-in, infusion or event |
-| **Settings** | Backup & restore, CSV export, infusion schedule (default every 8 weeks), reaction window, theme |
+| **Settings** | Automatic backup (Android), backup & restore, CSV export, infusion schedule (default every 8 weeks), reaction window, theme |
 
 **Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF. Or **share it as a link**: the report travels inside the link (optionally locked with a passcode, and set to expire after 1–7 days), opens in any browser via `share.html`, and is never stored on a server.
 

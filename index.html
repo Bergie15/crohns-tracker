@@ -474,6 +474,26 @@
       </button>
       <h2 id="settings-title" class="view-title">Settings</h2>
 
+      <div class="card backup-card" id="backup-card">
+        <h3>Automatic backup</h3>
+        <p id="backup-status"></p>
+        <p class="backup-error hidden" id="backup-error" role="alert"></p>
+        <div class="btn-stack">
+          <button type="button" class="btn btn-primary" id="btn-backup-choose">Choose where to save</button>
+          <button type="button" class="btn hidden" id="btn-backup-now">Back up now</button>
+          <button type="button" class="btn btn-ghost hidden" id="btn-backup-off">Turn off</button>
+        </div>
+        <label class="check-row"><input type="checkbox" id="f-backup-lock"> Lock the backup file with a passcode</label>
+        <div class="backup-pass hidden" id="backup-pass-row">
+          <div class="row">
+            <input id="f-backup-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Backup passcode">
+            <button type="button" class="btn btn-ghost" id="btn-backup-pass-new">New code</button>
+          </div>
+          <p class="hint">Write this down somewhere safe. You'll need it to restore, and nobody (not even you) can open a locked backup without it.</p>
+        </div>
+        <p class="hint">Gut Log never connects to the internet. If you pick Google Drive, the Drive app uploads the file.</p>
+      </div>
+
       <div class="card">
         <h3>Your data stays on this device</h3>
         <p>Entries are saved in this browser only — nothing is uploaded anywhere. Export a backup regularly, and use it to move your log to another phone or browser.</p>

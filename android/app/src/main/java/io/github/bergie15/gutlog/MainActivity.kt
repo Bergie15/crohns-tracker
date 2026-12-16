@@ -143,6 +143,20 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Called from JS: pick the file automatic backups go to. */
+    fun chooseBackupFile(name: String) {
+        val create = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, name)
+            .addFlags(Backup.FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        try {
+            startActivityForResult(create, REQ_BACKUP)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "No app available to save files", Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** Called from JS: share text through the phone's share sheet. */
     fun shareText(text: String) {
         val send = Intent(Intent.ACTION_SEND)
@@ -169,6 +183,11 @@ class MainActivity : Activity() {
                 val uri = if (resultCode == RESULT_OK) data?.data else null
                 fileCallback?.onReceiveValue(uri?.let { arrayOf(it) })
                 fileCallback = null
+            }
+            REQ_BACKUP -> {
+                val uri = if (resultCode == RESULT_OK) data?.data else null
+                if (uri != null) Backup.remember(this, uri)
+                web.evaluateJavascript("window.GutLog && GutLog.backupChosen && GutLog.backupChosen(${uri != null})", null)
             }
             REQ_SAVE -> {
                 val content = pendingSave
@@ -217,5 +236,6 @@ class MainActivity : Activity() {
         const val EXTRA_COLOR = "color"
         private const val REQ_OPEN = 1
         private const val REQ_SAVE = 2
+        private const val REQ_BACKUP = 3
     }
 }

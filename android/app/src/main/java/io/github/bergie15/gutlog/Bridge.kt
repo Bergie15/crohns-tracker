@@ -37,6 +37,27 @@ class Bridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.shareText(text) }
     }
 
+    // --- Automatic backup ---
+
+    /** Let the user pick (or create) the backup file, e.g. in Google Drive. */
+    @JavascriptInterface
+    fun chooseBackupFile(name: String) {
+        activity.runOnUiThread { activity.chooseBackupFile(name) }
+    }
+
+    /** Overwrite the backup file. Returns "" on success, or a message. */
+    @JavascriptInterface
+    fun writeBackup(content: String): String = Backup.write(activity, content)
+
+    /** The backup file's name, or "" when none is set. */
+    @JavascriptInterface
+    fun backupTarget(): String = Backup.label(activity)
+
+    @JavascriptInterface
+    fun clearBackupTarget() {
+        Backup.forget(activity)
+    }
+
     @JavascriptInterface
     fun quickDone(message: String) {
         activity.runOnUiThread { activity.quickDone(message) }

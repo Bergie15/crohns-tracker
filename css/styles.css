@@ -794,3 +794,11 @@ body[data-view="today"] .fab, body[data-view="calendar"] .fab, body[data-view="i
 .logger .btn-log { min-width: 96px; }
 .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
 .glance { margin-top: 0; }
+
+/* Automatic backup (Android app only) */
+.backup-card { display: none; }
+.can-backup .backup-card { display: block; }
+.backup-error { color: var(--danger); background: var(--danger-soft); border-radius: 12px; padding: 10px 12px; font-size: .9rem; }
+.backup-card .check-row { margin: 14px 0 6px; cursor: pointer; }
+.backup-pass .row { display: flex; gap: 8px; }
+.backup-pass input { flex: 1; font-variant-numeric: tabular-nums; letter-spacing: .04em; }

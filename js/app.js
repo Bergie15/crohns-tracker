@@ -249,6 +249,7 @@
       let ok = false;
       try { localStorage.setItem(STORE_KEY, json); ok = true; } catch (e) { if (!NATIVE) throw e; }
       if (NATIVE) { NATIVE.persist(json); ok = true; }
+      if (ok) scheduleBackup();
       return ok;
     } catch (e) {
       console.error(e);
@@ -1082,7 +1083,7 @@
       const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : dateFromKey(next.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
       chips.push(`<button type="button" class="glance-chip" data-goto="calendar"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[next.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(next.title || 'Event')}</b> ${esc(when)}</button>`);
     }
-    return `<div class="glance" role="group" aria-label="This day at a glance">${chips.join('')}</div>`;
+    return `<div class="glance" role="group" aria-label="This day at a glance">${backupChip()}${chips.join('')}</div>`;
   }
 
   function dayTimeline() {
@@ -2928,6 +2929,146 @@
     renderSettings();
   }
 
+  // ---------- Automatic backup (Android) ----------
+  //
+  // The user picks a file once (Google Drive works: the Drive app uploads it).
+  // After that the app overwrites it a little after each save, and on opening
+  // when the last backup is more than a day old. Optionally the file is locked
+  // with a passcode, using the same encryption as share links.
+
+  const BACKUP_KEY = 'gutlog.backup';
+  const BACKUP_FILE = 'gut-log-backup.json';
+  const canBackup = () => !!(NATIVE && NATIVE.writeBackup);
+  let backupTimer = null;
+  let backupRunning = false;
+
+  function backupState() {
+    try { return JSON.parse(localStorage.getItem(BACKUP_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function setBackupState(patch) {
+    const next = { ...backupState(), ...patch };
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
+    return next;
+  }
+
+  async function backupText(st) {
+    if (!(st.lock && st.pass)) return JSON.stringify(store);
+    const payload = (await GutLogReport.encode(store, st.pass));
+    return JSON.stringify({ format: 'gut-log-backup', version: 1, encrypted: true, created: new Date().toISOString(), payload });
+  }
+
+  async function runBackup(manual) {
+    const st = backupState();
+    if (!canBackup() || !st.on || backupRunning) return;
+    clearTimeout(backupTimer);
+    backupTimer = null;
+    backupRunning = true;
+    try {
+      const err = NATIVE.writeBackup(await backupText(st));
+      setBackupState(err ? { lastErr: err } : { lastOk: Date.now(), lastErr: '' });
+      if (manual) toast(err || 'Backed up');
+    } catch (e) {
+      console.error(e);
+      setBackupState({ lastErr: 'Couldn’t make the backup.' });
+      if (manual) toast('Couldn’t make the backup.');
+    } finally {
+      backupRunning = false;
+      if (currentView === 'settings') renderBackup();
+      if (currentView === 'today') renderToday();
+    }
+  }
+
+  // After a save, wait a little so several entries in a row make one backup.
+  function scheduleBackup() {
+    if (!canBackup() || !backupState().on) return;
+    clearTimeout(backupTimer);
+    backupTimer = setTimeout(() => runBackup(false), 15000);
+  }
+  function flushBackup() { if (backupTimer) runBackup(false); }
+  function backupIfStale() {
+    const st = backupState();
+    if (st.on && (!st.lastOk || Date.now() - st.lastOk > 20 * HOUR)) runBackup(false);
+  }
+
+  // Today shows a chip when backups need attention.
+  function backupChip() {
+    if (!canBackup()) return '';
+    const st = backupState();
+    if (st.on) {
+      if (st.lastErr) return '<button type="button" class="glance-chip inf late" data-goto="settings">Backup <b>not working</b></button>';
+      if (st.lastOk && Date.now() - st.lastOk > 7 * 24 * HOUR) return '<button type="button" class="glance-chip inf late" data-goto="settings">Backup <b>overdue</b></button>';
+      return '';
+    }
+    return store.entries.filter(e => !e.sample).length >= 20 ? '<button type="button" class="glance-chip inf soon" data-goto="settings">Set up <b>backup</b></button>' : '';
+  }
+
+  function renderBackup() {
+    if (!canBackup()) return;
+    const st = backupState();
+    const on = !!st.on;
+    const when = t => {
+      const d = new Date(t);
+      return (dayKey(d) === dayKey(new Date()) ? 'today' : d.toLocaleDateString([], { month: 'short', day: 'numeric' })) + ' at ' + fmtTime(d);
+    };
+    $('#backup-status').innerHTML = on
+      ? `Saving to <b>${esc(NATIVE.backupTarget() || 'your backup file')}</b>${st.lock ? ', locked with a passcode' : ''}.<br>${st.lastOk ? `Last backup: ${esc(when(st.lastOk))}.` : 'No backup yet.'}`
+      : 'Off. Choose a file once, and Gut Log keeps it up to date after you log. Pick <b>Google Drive</b> in the save screen so the copy is safe if you lose your phone.';
+    $('#backup-error').textContent = on && st.lastErr ? st.lastErr : '';
+    $('#backup-error').classList.toggle('hidden', !(on && st.lastErr));
+    $('#btn-backup-choose').textContent = on ? 'Change file' : 'Choose where to save';
+    $('#btn-backup-choose').classList.toggle('btn-primary', !on);
+    $('#btn-backup-now').classList.toggle('hidden', !on);
+    $('#btn-backup-off').classList.toggle('hidden', !on);
+    $('#f-backup-lock').checked = !!st.lock;
+    $('#backup-pass-row').classList.toggle('hidden', !st.lock);
+    if (st.lock && document.activeElement !== $('#f-backup-pass')) $('#f-backup-pass').value = st.pass || '';
+  }
+
+  function bindBackup() {
+    if (!canBackup()) return;
+    document.documentElement.classList.add('can-backup');
+    $('#btn-backup-choose').addEventListener('click', () => NATIVE.chooseBackupFile(BACKUP_FILE));
+    $('#btn-backup-now').addEventListener('click', () => runBackup(true));
+    $('#btn-backup-off').addEventListener('click', () => {
+      if (!confirm('Turn off automatic backup? The last backup file stays where it is.')) return;
+      NATIVE.clearBackupTarget();
+      setBackupState({ on: false, lastErr: '' });
+      renderBackup();
+    });
+    $('#f-backup-lock').addEventListener('change', ev => {
+      if (ev.target.checked) {
+        const pass = backupState().pass || GutLogReport.suggestPasscode();
+        setBackupState({ lock: true, pass });
+        toast('Write the passcode down. A locked backup can’t be opened without it.');
+      } else {
+        setBackupState({ lock: false, pass: '' });
+      }
+      renderBackup();
+      runBackup(false);
+    });
+    $('#f-backup-pass').addEventListener('change', ev => {
+      const pass = ev.target.value.trim();
+      if (pass.replace(/[\s-]/g, '').length < 10) { toast('Use at least 10 characters, or tap New code.'); renderBackup(); return; }
+      setBackupState({ pass });
+      runBackup(false);
+    });
+    $('#btn-backup-pass-new').addEventListener('click', () => {
+      setBackupState({ pass: GutLogReport.suggestPasscode() });
+      renderBackup();
+      runBackup(false);
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushBackup(); else backupIfStale(); });
+    backupIfStale();
+  }
+
+  // Called by the Android app once the user has picked (or cancelled) a file.
+  function backupChosen(ok) {
+    if (!ok) { toast('No file chosen.'); return; }
+    setBackupState({ on: true, lastErr: '' });
+    renderBackup();
+    runBackup(true);
+  }
+
   // ---------- Settings / data ----------
 
   function buildThemeGroup() {
@@ -2985,6 +3126,7 @@
     $('#data-summary').textContent = all.length
       ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins, ${counts[4]} infusions, ${counts[5]} cramping episodes — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
       : 'No entries yet.';
+    renderBackup();
     const w = getWindow();
     $('#f-win-start').value = w.start;
     $('#f-win-end').value = w.end;
@@ -3057,9 +3199,19 @@
 
   function importJson(file) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       let data;
       try { data = JSON.parse(reader.result); } catch (e) { toast('That file isn’t valid JSON.'); return; }
+      if (data && data.format === 'gut-log-backup' && data.encrypted) {
+        const pass = prompt('This backup is locked. Enter its passcode:');
+        if (!pass) return;
+        try {
+          data = await GutLogReport.decodeData(String(data.payload || ''), pass.trim());
+        } catch (e) {
+          toast(e.message === 'passcode' ? 'That passcode doesn’t open this backup.' : 'This backup file looks damaged.');
+          return;
+        }
+      }
       const incoming = Array.isArray(data) ? data : data && data.entries;
       if (!Array.isArray(incoming)) { toast('No entries found in that file.'); return; }
       const valid = incoming.filter(isValidEntry);
@@ -3170,7 +3322,7 @@
     if (currentView !== 'today') { showView('today'); return true; }
     return false;
   }
-  window.GutLog = { quickLog, syncWidget, back };
+  window.GutLog = { quickLog, syncWidget, back, backupChosen };
 
   // ---------- Init ----------
 
@@ -3231,6 +3383,7 @@
     $('#btn-settings-back').addEventListener('click', () => showView(lastMain));
     $('#fab').addEventListener('click', () => openAddSheet());
     bindAddSheet();
+    bindBackup();
 
     $('#log-switch').addEventListener('change', ev => {
       // Switching type drops any half-finished edit.
