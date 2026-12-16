@@ -13,13 +13,14 @@ The Android app and the web app keep separate data. Move entries between them wi
 
 ## What it does
 
-| Tab | |
+Three tabs and one **+** button:
+
+| | |
 |---|---|
-| **Today** | Tap a Bristol type (or **Gas only**, which counts as a bowel movement), add details (urgency, blood, mucus, pain) and **Log**; one-tap **cramping** (mild/moderate/severe); plus the day's food, fluids, stress/sleep check-in and next infusion. **+** opens full forms (food, drink, check-in, cramping, infusion, appointment/event) |
-| **Calendar** | Month view of appointments, tests, meds pickups and trips (**+** to add; multi-day events show as bars), logged and upcoming infusions, and a colored count of each day's bowel movements. Tap a day for details. Today shows what's **coming up** in the next 2 weeks |
-| **History** | Everything by day; tap to edit or delete |
-| **Insights** | Totals for urgency, blood and mucus, trend line, symptom calendar, infusion-cycle comparison, and the **doctor report** |
-| **Triggers** | Foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections |
+| **Today** | A row of chips for the day (cramping, meals, fluids, check-in, next infusion, next appointment; tap one to open it), the stool logger (tap a Bristol type or **Gas only**, add urgency, blood, mucus and pain, then **Log**), and a timeline of everything logged that day. Pick an earlier day from the date strip. The gear opens **Settings** |
+| **Calendar** | **Month:** appointments, tests, meds pickups and trips (multi-day events as bars), logged and upcoming infusions, and two bubbles per day: bowel movements (colored by how the day went) and cramping (purple). Tap a day for a pop-up with its details. **List:** everything logged, by day; tap to edit |
+| **Insights** | **Overview:** three headline numbers (bowel movements a day, liquid a day, days with blood) against the previous period, one chart, then folding sections for pain, cramping, infusion cycle, food and drinks, stool types, time of day and a daily table. **Food triggers:** foods that are well tolerated vs. foods to watch (problems within 2–24 h), plus stress/sleep/pain connections. The **doctor report** is at the top and bottom |
+| **+** | Add anything: bowel movement, cramping or a drink (both save right in the sheet), food, check-in, infusion or event |
 | **Settings** | Backup & restore, CSV export, infusion schedule (default every 8 weeks), reaction window, theme |
 
 **Doctor report:** a one-page summary for 14/30/90 days compared with the period before: stool frequency, liquid stools, blood, urgency, night-time bowel movements, pain, red flags, infusions and your questions. Print or save as PDF. Or **share it as a link**: the report travels inside the link (optionally locked with a passcode, and set to expire after 1–7 days), opens in any browser via `share.html`, and is never stored on a server.

@@ -328,6 +328,11 @@
   }
 
   let toastTimer;
+  // A short tap of the phone's vibration motor when something is saved.
+  function buzz() {
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* not supported */ }
+  }
+
   function toast(msg) {
     const el = $('#toast');
     el.textContent = msg;
@@ -365,8 +370,18 @@
   // ---------- Navigation ----------
 
   let currentView = 'today';
+  let lastMain = 'today';      // the tab to go back to from Settings
+  let calView = 'month';       // Calendar tab: month grid or list (the old History)
+  let insMode = 'overview';    // Insights tab: overview or food triggers
+  const MAIN_VIEWS = ['today', 'calendar', 'insights'];
   function showView(name) {
+    // History and Triggers now live inside Calendar and Insights.
+    if (name === 'history') { calView = 'list'; name = 'calendar'; }
+    if (name === 'triggers') { insMode = 'triggers'; name = 'insights'; }
     currentView = name;
+    if (MAIN_VIEWS.includes(name)) lastMain = name;
+    document.body.dataset.view = name;
+    closeAddSheet();
     if (name !== 'calendar') closeCalSheet();
     $$('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + name));
     $$('.tab').forEach(t => {
@@ -376,10 +391,8 @@
     });
     if (name === 'today') renderToday();
     if (name === 'report') renderReport();
-    if (name === 'history') renderHistory();
     if (name === 'calendar') renderCalendar();
     if (name === 'insights') renderInsights();
-    if (name === 'triggers') renderTriggers();
     if (name === 'settings') { renderSettings(); renderSampleCard(); drawInfSchedule(); }
     if (name === 'log') refreshLogExtras();
     window.scrollTo(0, 0);
@@ -475,17 +488,16 @@
       store.entries.push({ id: id || uid(), createdAt: now, ...data, updatedAt: now });
     }
     if (!saveStore()) return false;
+    buzz();
     const wasEditing = !!f.elements.id.value;
     if (quickMode && f.dataset.type === 'bm') {
       endQuickMode();
       resetForm('bm');
-      updateHeader();
       if (NATIVE) NATIVE.quickDone(`Saved ${typePhrase(data.bristol)} at ${fmtTime(new Date(data.ts))}`);
       return true;
     }
     toast(wasEditing ? 'Changes saved' : msg);
     resetForm(f.dataset.type);
-    updateHeader();
     leaveLog(f.dataset.type === 'event' ? 'calendar' : wasEditing && f.dataset.type !== 'day' ? 'history' : 'today');
     return true;
   }
@@ -499,7 +511,6 @@
     saveStore();
     toast('Entry deleted');
     resetForm(f.dataset.type);
-    updateHeader();
     leaveLog(f.dataset.type === 'event' ? 'calendar' : 'history');
   }
 
@@ -935,7 +946,8 @@
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     infusion: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8M10 2v3M14 2v3M7 5h10v8a5 5 0 0 1-10 0zM12 18v4M10 9h4"/></svg>',
     cramp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/></svg>',
-    event: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>'
+    event: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>'
   };
 
   let selDay = dayKey(new Date());
@@ -959,9 +971,11 @@
     const now = new Date().toISOString();
     store.entries.push({ id: uid(), createdAt: now, updatedAt: now, ...data });
     if (!saveStore()) { store.entries.pop(); return false; }
+    buzz();
     toast(msg);
-    updateHeader();
-    renderToday();
+    if (currentView === 'calendar') renderCalendar();
+    else if (currentView === 'insights') renderInsights();
+    else renderToday();
     return true;
   }
 
@@ -1003,13 +1017,14 @@
     const water = drinks.filter(x => x.drink === 'water').reduce((s, x) => s + (x.oz || 0), 0);
 
     $('#today').innerHTML = `
-      <div class="card">
-        <div class="card-head">
-          <span class="card-icon">${ICON.bowel}</span><h3>Bowel Health</h3>
+      ${glanceChips()}
+
+      <div class="card logger">
+        <div class="logger-head">
+          <div class="bm-count"><b>${bms.length}</b> ${bms.length === 1 ? 'bowel movement' : 'bowel movements'} ${isToday(selDay) ? 'today' : 'this day'}</div>
           ${status ? `<span class="status-pill ${status[0]}">${status[1]}</span>` : ''}
         </div>
-        <div class="bm-count">Bowel movements <b>${bms.length}</b> ${isToday(selDay) ? 'today' : 'this day'}</div>
-        <p class="bm-last">${last ? `Last: ${esc(fmtTime(new Date(last.ts)))} · <span>${typeLabel(last.bristol)}</span>` : 'None logged yet'}</p>
+        <p class="bm-last">${last ? `Last: ${esc(fmtTime(new Date(last.ts)))} · <span>${typeLabel(last.bristol)}</span>` : 'Tap a type to log one.'}</p>
 
         <div class="qtypes" role="group" aria-label="Bristol type">
           ${BRISTOL.map(b => `
@@ -1021,8 +1036,7 @@
             </button>
         </div>
 
-        <p class="qdetails-label">Additional details <span>(optional)</span></p>
-        <div class="qchips">
+        ${quick.type ? `<div class="qchips">
           ${Q_DETAILS.map(q => `<button type="button" class="qchip ${q.flag ? 'flag' : ''}" data-qdetail="${q.id}" aria-pressed="${quick.details.has(q.id)}">${q.label}</button>`).join('')}
         </div>
         <label class="qpain">Pain <input type="range" min="0" max="10" step="1" value="${quick.pain}" id="q-pain" aria-label="Pain 0 to 10"><output id="q-pain-out">${quick.pain} · ${PAIN_WORDS[quick.pain]}</output></label>
@@ -1030,88 +1044,53 @@
         <div class="qlog">
           <span class="qsel">${quick.type === Q_GAS ? '<b>Gas only</b> · no stool' : quick.type ? `<b>Type ${quick.type}</b> · ${SHORT_NAMES[quick.type - 1]}` : 'Pick a type'}</span>
           <button type="button" class="link" id="q-more">More details</button>
-          <button type="button" class="btn-log" id="q-log" ${quick.type ? '' : 'disabled'}>+ Log</button>
-        </div>
-      </div>
-
-      ${crampCard()}
-
-      <div class="card">
-        <div class="card-head"><span class="card-icon food">${ICON.food}</span><h3>Food</h3><span class="muted">${plural(meals.length, 'meal')}</span></div>
-        ${meals.length ? `<ul class="mini-list">${meals.map(m => `<li><span class="t">${esc(fmtTime(new Date(m.ts)))}</span><button type="button" data-edit="${esc(m.id)}"><b>${esc((MEAL_BY_ID[m.mealType] || MEAL_BY_ID.snack).label)}</b> · ${esc((m.items || []).join(', '))}</button></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet.</p>'}
-        <div class="row-actions"><button type="button" class="chip-btn accent" data-open="meal">+ Log food</button></div>
+          <button type="button" class="btn-log" id="q-log">Log</button>
+        </div>` : ''}
       </div>
 
       <div class="card">
-        <div class="card-head"><span class="card-icon drink">${ICON.drink}</span><h3>Fluids</h3></div>
-        <div class="fluid-total"><b>${round1(oz)} oz</b><span>${water ? `· ${round1(water)} oz water` : ''}</span></div>
-        <div class="row-actions">
-          <button type="button" class="chip-btn accent" data-water="8">+8 oz water</button>
-          <button type="button" class="chip-btn accent" data-water="16">+16 oz water</button>
-          <button type="button" class="chip-btn" data-open="drink">Other drink…</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><span class="card-icon mood">${ICON.mood}</span><h3>Check-in</h3>${check && check.sleepHours != null ? `<span class="muted">Slept ${check.sleepHours} h</span>` : ''}</div>
-        <div class="mood-row">Stress<div class="qchips">${STRESS.map((s, i) => `<button type="button" class="qchip" data-stress="${i + 1}" aria-pressed="${check && check.stress === i + 1}">${s}</button>`).join('')}</div></div>
-        <div class="mood-row">Sleep<div class="qchips">${SLEEP_Q.map((s, i) => `<button type="button" class="qchip" data-sleepq="${i + 1}" aria-pressed="${check && check.sleepQuality === i + 1}">${s}</button>`).join('')}</div></div>
-        <div class="row-actions"><button type="button" class="chip-btn" data-open="day">${check ? 'Edit check-in' : 'Add sleep hours & notes'}</button></div>
-      </div>
-
-      ${comingUpCard()}
-      ${infusionCard()}
-
-      <div class="card">
-        <div class="card-head"><span class="card-icon">${ICON.list}</span><h3>Day log</h3></div>
+        <div class="card-head"><h3>Day log</h3></div>
         ${dayTimeline()}
       </div>`;
   }
 
-  function crampCard() {
+  // One row of small chips summing up the day; each opens what it describes.
+  function glanceChips() {
     const cramps = entriesOnDay(selDay, 'cramp');
-    const last = cramps[cramps.length - 1];
-    return `<div class="card">
-      <div class="card-head"><span class="card-icon cramp">${ICON.cramp}</span><h3>Cramping</h3>${cramps.length ? `<span class="muted">${plural(cramps.length, 'episode')}</span>` : ''}</div>
-      ${last ? `<p class="muted">Last: ${esc(fmtTime(new Date(last.ts)))}${last.severity != null ? ` · severity ${last.severity}/10` : ''}</p>` : '<p class="muted">Tap how bad it is to log cramping now.</p>'}
-      <div class="row-actions">
-        <button type="button" class="chip-btn" data-cramp="3">Mild</button>
-        <button type="button" class="chip-btn" data-cramp="5">Moderate</button>
-        <button type="button" class="chip-btn" data-cramp="8">Severe</button>
-        <button type="button" class="chip-btn accent" data-open="cramp">Details…</button>
-      </div>
-    </div>`;
-  }
-
-  function infusionCard() {
+    const meals = entriesOnDay(selDay, 'meal').length;
+    const oz = entriesOnDay(selDay, 'drink').reduce((s, x) => s + (x.oz || 0), 0);
+    const check = entriesOnDay(selDay, 'day')[0];
+    const chips = [
+      `<button type="button" class="glance-chip" data-open="cramp"><b>${cramps.length}</b> cramping</button>`,
+      `<button type="button" class="glance-chip" data-open="meal"><b>${meals}</b> ${meals === 1 ? 'meal' : 'meals'}</button>`,
+      `<button type="button" class="glance-chip" data-add-sheet="drink"><b>${round1(oz)}</b> oz fluids</button>`,
+      `<button type="button" class="glance-chip" data-open="day">${check && (check.stress || check.sleepHours != null)
+        ? [check.stress ? `Stress <b>${esc(STRESS[check.stress - 1].toLowerCase())}</b>` : '', check.sleepHours != null ? `slept <b>${check.sleepHours} h</b>` : ''].filter(Boolean).join(' · ')
+        : 'Check-in'}</button>`
+    ];
     const st = infusionStatus();
-    if (!st) {
-      return `<div class="card">
-        <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusions</h3></div>
-        <p class="muted">Track your infusion dates and when the next one is due.</p>
-        <div class="row-actions"><button type="button" class="chip-btn accent" data-open="infusion">+ Log infusion</button></div>
-      </div>`;
+    if (st && st.daysTo != null) {
+      const late = st.daysTo < 0, soon = st.daysTo <= 7;
+      const txt = late ? `Infusion <b>overdue ${plural(-st.daysTo, 'day')}</b>` : st.daysTo === 0 ? 'Infusion <b>today</b>' : `Infusion in <b>${plural(st.daysTo, 'day')}</b>`;
+      chips.push(`<button type="button" class="glance-chip inf ${late ? 'late' : soon ? 'soon' : ''}" data-open="infusion">${txt}</button>`);
     }
-    let pill = '';
-    if (st.daysTo != null) {
-      if (st.daysTo < 0) pill = `<span class="inf-due late">Overdue by ${plural(-st.daysTo, 'day')}</span>`;
-      else if (st.daysTo === 0) pill = '<span class="inf-due soon">Due today</span>';
-      else if (st.daysTo <= 7) pill = `<span class="inf-due soon">In ${plural(st.daysTo, 'day')}</span>`;
-      else pill = `<span class="inf-due">In ${plural(st.daysTo, 'day')}</span>`;
+    const today = dayKey(new Date());
+    const next = entriesOf('event').filter(e => isKeyStr(e.date) && (e.endDate || e.date) >= today && e.date <= addDaysKey(today, 14))
+      .sort((x, y) => x.ts.localeCompare(y.ts))[0];
+    if (next) {
+      const n = Math.max(0, daysBetween(today, next.date));
+      const when = n === 0 ? 'today' : n === 1 ? 'tomorrow' : dateFromKey(next.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      chips.push(`<button type="button" class="glance-chip" data-goto="calendar"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[next.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(next.title || 'Event')}</b> ${esc(when)}</button>`);
     }
-    return `<div class="card">
-      <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusions</h3><span class="muted">${esc(infName(st.last))}</span></div>
-      ${st.due ? `<div class="inf-next"><span class="muted">Next</span><b>${esc(st.due.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}</b>${pill}</div>` : '<p class="muted">No next date set.</p>'}
-      <p class="muted" style="margin-top:6px">Then ${st.upcoming.map(d => esc(fmtShortDate(d))).join(' · ')} <button type="button" class="link-inline" data-goto="settings">every ${infWeeks()} weeks</button></p>
-      <p class="muted" style="margin-top:2px">Last: ${esc(fmtShortDate(new Date(st.last.ts)))} · day ${st.daysSince} of this cycle</p>
-      <div class="row-actions"><button type="button" class="chip-btn accent" data-open="infusion">+ Log infusion</button><button type="button" class="chip-btn" data-edit="${esc(st.last.id)}">Edit last</button></div>
-    </div>`;
+    return `<div class="glance" role="group" aria-label="This day at a glance">${chips.join('')}</div>`;
   }
 
   function dayTimeline() {
     const items = entriesOnDay(selDay).filter(e => e.type !== 'day' && e.type !== 'event');
-    if (!items.length) return '<p class="muted">Everything you log for this day shows up here. Tap an item to edit it.</p>';
-    return `<ul class="mini-list">${items.map(e => {
+    const events = entriesOf('event').filter(e => isKeyStr(e.date) && e.date <= selDay && (e.endDate || e.date) >= selDay);
+    if (!items.length && !events.length) return '<p class="muted">Everything you log for this day shows up here. Tap an item to edit it.</p>';
+    const evRows = events.map(e => `<li><span class="t">${esc(e.endDate ? 'All day' : eventWhen(e))}</span><button type="button" data-edit="${esc(e.id)}"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(e.title || 'Event')}</b></button></li>`).join('');
+    return `<ul class="mini-list">${evRows}${items.map(e => {
       let text;
       if (e.type === 'bm') {
         const extra = [e.pain ? `pain ${e.pain}` : '', e.urgency >= 2 ? URGENCY[e.urgency].toLowerCase() : '',
@@ -1171,17 +1150,6 @@
       renderToday();
     });
 
-    const menu = $('#add-menu');
-    const setMenu = open => { menu.classList.toggle('hidden', !open); $('#btn-add').setAttribute('aria-expanded', String(open)); };
-    $('#btn-add').addEventListener('click', ev => { ev.stopPropagation(); setMenu(menu.classList.contains('hidden')); });
-    document.addEventListener('click', ev => { if (!ev.target.closest('#add-menu')) setMenu(false); });
-    menu.addEventListener('click', ev => {
-      const b = ev.target.closest('[data-add]');
-      if (!b) return;
-      setMenu(false);
-      openLog(b.dataset.add);
-    });
-
     const root = $('#today');
     root.addEventListener('click', ev => {
       const t = ev.target.closest('[data-qtype]');
@@ -1217,32 +1185,8 @@
       }
       const open = ev.target.closest('[data-open]');
       if (open) return openLog(open.dataset.open);
-      const cramp = ev.target.closest('[data-cramp]');
-      if (cramp) {
-        const sev = Number(cramp.dataset.cramp);
-        return addEntry({ type: 'cramp', ts: timeOnSelDay().toISOString(), severity: sev, duration: null, location: null, notes: '' },
-          `Cramping logged (${sev}/10)`);
-      }
-      const water = ev.target.closest('[data-water]');
-      if (water) {
-        const oz = Number(water.dataset.water);
-        return addEntry({ type: 'drink', ts: timeOnSelDay().toISOString(), drink: 'water', oz, notes: '' }, `+${oz} oz water`);
-      }
-      const s = ev.target.closest('[data-stress], [data-sleepq]');
-      if (s) {
-        const existing = entriesOnDay(selDay, 'day')[0];
-        const now = new Date().toISOString();
-        const key = s.dataset.stress ? 'stress' : 'sleepQuality';
-        const val = Number(s.dataset.stress || s.dataset.sleepq);
-        if (existing) {
-          existing[key] = existing[key] === val ? null : val;
-          existing.updatedAt = now;
-        } else {
-          store.entries.push({ id: 'day-' + selDay, type: 'day', date: selDay, ts: dateFromKey(selDay).toISOString(),
-            stress: null, sleepHours: null, sleepQuality: null, notes: '', createdAt: now, updatedAt: now, [key]: val });
-        }
-        if (saveStore()) renderToday();
-      }
+      const sheetBtn = ev.target.closest('[data-add-sheet]');
+      if (sheetBtn) openAddSheet(sheetBtn.dataset.addSheet);
     });
     root.addEventListener('input', ev => {
       if (ev.target.id !== 'q-pain') return;
@@ -1504,25 +1448,103 @@
     return entryShell(e, ICONS.event, e.title || 'Event', `<span class="entry-meta"><i class="ev-dot ev-${esc(kind.id)}"></i>${esc(kind.label)}</span>`, eventWhen(e));
   }
 
-  // Today: appointments coming up in the next two weeks.
-  function comingUpCard() {
-    const today = dayKey(new Date());
-    const until = addDaysKey(today, 14);
-    const list = entriesOf('event')
-      .filter(e => isKeyStr(e.date) && (e.endDate || e.date) >= today && e.date <= until)
-      .sort((a, b) => a.ts.localeCompare(b.ts))
-      .slice(0, 4);
-    if (!list.length) return '';
-    const when = e => {
-      if (e.date <= today) return e.endDate && e.date < today ? `Until ${fmtShortDate(dateFromKey(e.endDate))}` : `Today${e.time ? ' ' + fmtClock(e.time) : ''}`;
-      const n = daysBetween(today, e.date);
-      const day = n === 1 ? 'Tomorrow' : dateFromKey(e.date).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-      return day + (e.time ? ' ' + fmtClock(e.time) : '');
-    };
-    return `<div class="card">
-      <div class="card-head"><span class="card-icon">${ICON.event}</span><h3>Coming up</h3><button type="button" class="link-inline" data-goto="calendar">Calendar</button></div>
-      <ul class="mini-list">${list.map(e => `<li><span class="t">${esc(when(e))}</span><button type="button" data-edit="${esc(e.id)}"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(e.title || 'Event')}</b></button></li>`).join('')}</ul>
-    </div>`;
+  // ---------- The + sheet ----------
+  //
+  // One place to add anything. Cramping and drinks save right in the sheet;
+  // everything else opens its full form.
+
+  const ADD_TILES = [
+    { id: 'bm', label: 'Bowel', icon: ICON.bowel },
+    { id: 'cramp', label: 'Cramping', icon: ICON.cramp },
+    { id: 'meal', label: 'Food', icon: ICON.food },
+    { id: 'drink', label: 'Drink', icon: ICON.drink },
+    { id: 'day', label: 'Check-in', icon: ICON.mood },
+    { id: 'infusion', label: 'Infusion', icon: ICON.infusion },
+    { id: 'event', label: 'Event', icon: ICON.event }
+  ];
+  const QUICK_DRINKS = ['water', 'coffee', 'tea', 'sports', 'juice', 'soda'];
+  let quickDrink = 'water';
+
+  // Quick entries made from Today follow its selected day; from other tabs, now.
+  const quickWhen = () => (currentView === 'today' ? timeOnSelDay() : new Date());
+
+  function addSheetHtml(panel) {
+    const head = (title, back) => `<div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-head">${back ? '<button type="button" class="icon-btn plain" data-panel="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' : ''}
+        <h3 id="add-sheet-title">${title}</h3>
+        <button type="button" class="icon-btn plain" data-sheet-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+    if (panel === 'cramp') {
+      return `${head('Cramping', true)}
+        <p class="muted">How bad is it right now?</p>
+        <div class="quick-row">${[['Mild', 3], ['Moderate', 5], ['Severe', 8]].map(([l, v]) => `<button type="button" class="quick-btn" data-qcramp="${v}">${l}<small>${v}/10</small></button>`).join('')}</div>
+        <button type="button" class="link-inline sheet-more" data-full="cramp">More details (time, how long, where)</button>`;
+    }
+    if (panel === 'drink') {
+      return `${head('Drink', true)}
+        <div class="quick-chips" role="radiogroup" aria-label="Drink">${QUICK_DRINKS.map(id => `<button type="button" class="qchip" role="radio" data-qdrink="${id}" aria-checked="${quickDrink === id}" aria-pressed="${quickDrink === id}">${esc(DRINK_BY_ID[id].label)}</button>`).join('')}</div>
+        <p class="muted" style="margin-top:14px">Tap an amount to save it.</p>
+        <div class="quick-row">${OZ_PRESETS.map(oz => `<button type="button" class="quick-btn" data-qoz="${oz}">${oz}<small>oz</small></button>`).join('')}</div>
+        <button type="button" class="link-inline sheet-more" data-full="drink">Other drink or amount</button>`;
+    }
+    return `${head('Add', false)}
+      <div class="add-tiles">${ADD_TILES.map(t => `<button type="button" class="add-tile t-${t.id}" data-tile="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}</div>`;
+  }
+
+  function openAddSheet(panel = '') {
+    const sh = $('#add-sheet');
+    $('#add-body').innerHTML = addSheetHtml(panel);
+    if (!sh.open) { if (sh.showModal) sh.showModal(); else sh.setAttribute('open', ''); }
+  }
+  function closeAddSheet() {
+    const sh = $('#add-sheet');
+    if (!sh || !sh.open) return false;
+    if (sh.close) sh.close(); else sh.removeAttribute('open');
+    return true;
+  }
+
+  // Open a full form from the sheet. From the calendar, events go on the chosen day.
+  function openFull(type) {
+    closeAddSheet();
+    if (type === 'event' && currentView === 'calendar') { addEventOn(calSel); return; }
+    if (currentView !== 'today') selDay = dayKey(new Date());
+    openLog(type);
+  }
+
+  function bindAddSheet() {
+    const sh = $('#add-sheet');
+    sh.addEventListener('click', ev => {
+      if (ev.target === sh || ev.target.closest('[data-sheet-close]')) { closeAddSheet(); return; }
+      const panel = ev.target.closest('[data-panel]');
+      if (panel) { $('#add-body').innerHTML = addSheetHtml(panel.dataset.panel); return; }
+      const tile = ev.target.closest('[data-tile]');
+      if (tile) {
+        const t = tile.dataset.tile;
+        if (t === 'cramp' || t === 'drink') $('#add-body').innerHTML = addSheetHtml(t);
+        else openFull(t);
+        return;
+      }
+      const full = ev.target.closest('[data-full]');
+      if (full) { openFull(full.dataset.full); return; }
+      const cr = ev.target.closest('[data-qcramp]');
+      if (cr) {
+        const sev = Number(cr.dataset.qcramp);
+        closeAddSheet();
+        addEntry({ type: 'cramp', ts: quickWhen().toISOString(), severity: sev, duration: null, location: null, notes: '' }, `Cramping logged (${sev}/10)`);
+        return;
+      }
+      const dk = ev.target.closest('[data-qdrink]');
+      if (dk) {
+        quickDrink = dk.dataset.qdrink;
+        $$('[data-qdrink]', sh).forEach(b => { const on = b === dk; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); });
+        return;
+      }
+      const oz = ev.target.closest('[data-qoz]');
+      if (oz) {
+        const n = Number(oz.dataset.qoz);
+        closeAddSheet();
+        addEntry({ type: 'drink', ts: quickWhen().toISOString(), drink: quickDrink, oz: n, notes: '' }, `${DRINK_BY_ID[quickDrink].label} · ${n} oz saved`);
+      }
+    });
   }
 
   // ---------- Calendar ----------
@@ -1559,6 +1581,16 @@
 
   function renderCalendar() {
     if (!calMonth) { const t = new Date(); calMonth = new Date(t.getFullYear(), t.getMonth(), 1, 12); }
+    const list = calView === 'list';
+    setRadio($('#cal-mode'), 'calmode', calView);
+    $('#view-calendar').classList.toggle('list-mode', list);
+    $('#cal-month').classList.toggle('hidden', list);
+    $('#cal-list').classList.toggle('hidden', !list);
+    if (list) {
+      $('#calendar-title').textContent = 'Everything logged';
+      renderHistory();
+      return;
+    }
     const y = calMonth.getFullYear(), mo = calMonth.getMonth();
     const today = dayKey(new Date());
     $('#calendar-title').innerHTML = `${esc(calMonth.toLocaleDateString([], { month: 'long' }))}<small>${y}</small>`;
@@ -1712,7 +1744,7 @@
     $('#btn-cal-prev').addEventListener('click', () => shiftMonth(-1));
     $('#btn-cal-next').addEventListener('click', () => shiftMonth(1));
     $('#btn-cal-today').addEventListener('click', () => { calMonth = null; calSel = dayKey(new Date()); renderCalendar(); });
-    $('#btn-cal-add').addEventListener('click', () => addEventOn(calSel));
+    $('#cal-mode').addEventListener('change', ev => { calView = ev.target.value; renderCalendar(); });
     $('#mcal').addEventListener('click', ev => {
       const b = ev.target.closest('[data-cday]');
       if (!b) return;
@@ -1931,6 +1963,11 @@
   }
 
   function renderInsights() {
+    const trig = insMode === 'triggers';
+    setRadio($('#ins-mode'), 'insmode', insMode);
+    $('#ins-overview').classList.toggle('hidden', trig);
+    $('#triggers').classList.toggle('hidden', !trig);
+    if (trig) { lastBuckets = null; renderTriggers(); return; }
     const range = RANGES.find(r => r.id === rangeId);
     const span = trackedSpan(range.days);
     const D = span.days;
@@ -1994,91 +2031,57 @@
     const lastTs = new Date(entries[0].ts);
     const ofDays = `of ${D} day${D === 1 ? '' : 's'}`;
 
+    const cr = buckets.flatMap(b => b.cramps || []);
+    const cyc = infusionCycles();
+    const typeMix = (() => {
+      const g = [['Hard (1–2)', typeCounts[0] + typeCounts[1], 'var(--series-hard)'], ['Typical (3–4)', typeCounts[2] + typeCounts[3], 'var(--series-typical)'], ['Loose (5–7)', typeCounts[4] + typeCounts[5] + typeCounts[6], 'var(--series-loose)']];
+      return `<div class="stack-bar">${g.filter(x => x[1]).map(x => `<span style="width:${100 * x[1] / (stoolEntries.length || 1)}%;background:${x[2]}" title="${x[0]}: ${x[1]}"></span>`).join('')}</div>
+        <div class="stack-legend">${g.map(x => `<span><i style="background:${x[2]}"></i>${x[0]}: ${Math.round(100 * x[1] / (stoolEntries.length || 1))}%</span>`).join('')}</div>${gasCount ? `<p class="hint" style="margin-top:6px">Plus ${plural(gasCount, 'gas-only trip')} (no stool).</p>` : ''}
+        <p class="hint card-hint" style="margin-top:12px">Number of bowel movements of each type.</p>
+        ${hbars(BRISTOL.map((b, i) => ({ label: `${b.n} · ${b.short || b.name}`, count: typeCounts[i] })).concat(gasCount ? [{ label: 'Gas only', count: gasCount }] : []))}`;
+    })();
+    // A collapsible section; the summary line carries the one fact worth seeing folded.
+    const fold = (title, body, sub = '') => `<details class="fold"><summary><span>${title}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</summary><div class="fold-body">${body}</div></details>`;
+    const crampFold = () => {
+      const rated = cr.filter(e => e.severity != null);
+      const avg = rated.length ? round1(rated.reduce((s, e) => s + e.severity, 0) / rated.length) : '–';
+      const locs = CRAMP_LOCATIONS.map(l => ({ label: l.label, count: cr.filter(e => e.location === l.id).length })).filter(l => l.count);
+      return fold('Cramping', `<div class="cramp-sum"><b>${cr.length}</b><span class="muted">${plural(cr.length, 'episode')} on ${plural(buckets.filter(b => (b.cramps || []).length).length, 'day')} · average severity ${avg}/10 · worst ${rated.length ? Math.max(...rated.map(e => e.severity)) : '–'}/10</span></div>
+        ${locs.length ? `<h4 class="subhead">Where</h4>${hbars(locs)}` : ''}`, plural(cr.length, 'episode'));
+    };
+    const food = foodDrinkCard(buckets);
+
     root.innerHTML = `
       ${span.clipped || range.days === Infinity ? `<p class="hint range-note">Covering ${D} day${D === 1 ? '' : 's'} since your first entry on ${esc(span.first.toLocaleDateString())}.</p>` : ''}
-      ${bowelSummaryCard(entries, D, range.days === Infinity ? 'all time' : range.days === 1 ? 'today' : `last ${D} days`, multiDay)}
+      ${headlineStats(D)}
+      ${bowelSummaryCard(entries, multiDay)}
 
-      <div class="tiles">
-        <div class="tile"><div class="tile-label">Avg Bristol type</div><div class="tile-value">${avgBristol}</div><div class="tile-sub">most often type ${mode} · ${looseShare}% type 6–7</div></div>
-        <div class="tile"><div class="tile-label">Avg pain</div><div class="tile-value">${avgPain}</div><div class="tile-sub">peak ${maxPain}/10</div></div>
-        ${multiDay ? `<div class="tile"><div class="tile-label">Days with pain</div><div class="tile-value">${painDays}</div><div class="tile-sub">${ofDays}</div></div>` : ''}
-        <div class="tile ${bloodDays ? 'alert' : ''}"><div class="tile-label">${multiDay ? 'Days with blood' : 'Blood'}</div><div class="tile-value">${multiDay ? bloodDays : (bloodDays ? 'Yes' : 'No')}</div><div class="tile-sub">${multiDay ? ofDays : 'today'}</div></div>
-      </div>
+      ${fold('Pain &amp; symptoms', `
+        <div class="tiles">
+          <div class="tile"><div class="tile-label">Avg Bristol type</div><div class="tile-value">${avgBristol}</div><div class="tile-sub">most often type ${mode} · ${looseShare}% type 6–7</div></div>
+          <div class="tile"><div class="tile-label">Avg pain</div><div class="tile-value">${avgPain}</div><div class="tile-sub">peak ${maxPain}/10</div></div>
+          ${multiDay ? `<div class="tile"><div class="tile-label">Days with pain</div><div class="tile-value">${painDays}</div><div class="tile-sub">${ofDays}</div></div>` : ''}
+        </div>
+        ${multiDay ? `<h4 class="subhead">Days with…</h4><p class="hint card-hint">How many of the ${D} days had at least one bowel movement with each.</p>${hbars(dayRows, { max: D, outOf: D })}
+          <h4 class="subhead">Average pain per day</h4><div class="chart-wrap" data-chart="pain"></div>` : ''}
+        <h4 class="subhead">Abnormalities</h4>${abnCounts.length ? hbars(abnCounts) : '<p class="muted">None recorded in this period.</p>'}`, `peak pain ${maxPain}/10`)}
 
-      ${multiDay ? calendarCard(buckets) : ''}
+      ${cr.length ? crampFold() : ''}
 
-      ${(() => {
-        const cr = buckets.flatMap(b => b.cramps || []);
-        if (!cr.length) return '';
-        const rated = cr.filter(e => e.severity != null);
-        const avg = rated.length ? round1(rated.reduce((s, e) => s + e.severity, 0) / rated.length) : '–';
-        const locs = CRAMP_LOCATIONS.map(l => ({ label: l.label, count: cr.filter(e => e.location === l.id).length })).filter(l => l.count);
-        return `<div class="card">
-          <div class="card-head"><span class="card-icon cramp">${ICON.cramp}</span><h3>Cramping</h3></div>
-          <div class="cramp-sum"><b>${cr.length}</b><span class="muted">${plural(cr.length, 'episode')} on ${plural(buckets.filter(b => (b.cramps || []).length).length, 'day')} · average severity ${avg}/10 · worst ${rated.length ? Math.max(...rated.map(e => e.severity)) : '–'}/10</span></div>
-          ${locs.length ? `<h4 class="subhead">Where</h4>${hbars(locs)}` : ''}
-        </div>`;
-      })()}
+      ${cyc ? fold('Infusion cycle', `<p class="muted">Averaged over ${plural(cyc.cycles, 'complete cycle')}.</p>${cycleRows(cyc)}<p class="fine-print">${esc(wearingOffNote(cyc))}</p>`, isWearingOff(cyc) ? 'worse before the next one' : '') : ''}
 
-      ${(() => {
-        const c = infusionCycles();
-        if (!c) return '';
-        return `<div class="card">
-          <div class="card-head"><span class="card-icon inf">${ICON.infusion}</span><h3>Infusion cycle<br><small class="muted">Averaged over ${plural(c.cycles, 'complete cycle')}</small></h3></div>
-          ${cycleRows(c)}
-          <p class="fine-print">${esc(wearingOffNote(c))}</p>
-        </div>`;
-      })()}
+      ${food ? fold('Food &amp; drinks', food) : ''}
 
-      ${foodDrinkCard(buckets)}
+      ${fold('Stool types', typeMix, `${looseShare}% loose`)}
 
-      ${multiDay ? `
-      <div class="card">
-        <h3>Days with…</h3>
-        <p class="hint card-hint">How many of the ${D} days had at least one bowel movement with each.</p>
-        ${hbars(dayRows, { max: D, outOf: D })}
-        <h4 class="subhead">Days with each Bristol type</h4>
-        ${hbars(typeDayRows, { max: D, outOf: D })}
-      </div>
+      ${fold('Time of day', hbars(todCounts))}
 
-      <div class="card">
-        <h3>Average pain per day</h3>
-        <div class="chart-wrap" data-chart="pain"></div>
-      </div>` : ''}
+      ${multiDay ? fold('Daily table', `<div class="table-scroll"><table class="daily-table">
+          <thead><tr><th>Date</th><th>BMs</th><th>Avg type</th><th>Avg pain</th><th>Max pain</th><th>Blood</th></tr></thead>
+          <tbody>${buckets.slice().reverse().map(b => `<tr><td>${esc(fmtShortDate(b.date))}</td><td>${b.count}</td><td>${b.avgBristol ?? '–'}</td><td>${b.avgPain ?? '–'}</td><td>${b.maxPain ?? '–'}</td><td>${b.blood ? 'Yes' : ''}</td></tr>`).join('')}</tbody>
+        </table></div>`) : ''}
 
-      <div class="card">
-        <h3>Bristol type mix</h3>
-        ${(() => {
-          const g = [['Hard (1–2)', typeCounts[0] + typeCounts[1], 'var(--series-hard)'], ['Typical (3–4)', typeCounts[2] + typeCounts[3], 'var(--series-typical)'], ['Loose (5–7)', typeCounts[4] + typeCounts[5] + typeCounts[6], 'var(--series-loose)']];
-          return `<div class="stack-bar">${g.filter(x => x[1]).map(x => `<span style="width:${100 * x[1] / (stoolEntries.length || 1)}%;background:${x[2]}" title="${x[0]}: ${x[1]}"></span>`).join('')}</div>
-            <div class="stack-legend">${g.map(x => `<span><i style="background:${x[2]}"></i>${x[0]}: ${Math.round(100 * x[1] / (stoolEntries.length || 1))}%</span>`).join('')}</div>${gasCount ? `<p class="hint" style="margin-top:6px">Plus ${plural(gasCount, 'gas-only trip')} (no stool).</p>` : ''}`;
-        })()}
-        <p class="hint card-hint" style="margin-top:12px">Number of bowel movements of each type.</p>
-        ${hbars(BRISTOL.map((b, i) => ({ label: `${b.n} · ${b.short || b.name}`, count: typeCounts[i] })).concat(gasCount ? [{ label: 'Gas only', count: gasCount }] : []))}
-      </div>
-
-      <div class="card">
-        <h3>Time of day</h3>
-        ${hbars(todCounts)}
-      </div>
-
-      <div class="card">
-        <h3>Abnormalities</h3>
-        ${abnCounts.length ? hbars(abnCounts) : '<p>None recorded in this period.</p>'}
-      </div>
-
-      ${multiDay ? `
-      <div class="card">
-        <details class="table-view">
-          <summary>Daily table</summary>
-          <table>
-            <thead><tr><th>Date</th><th>BMs</th><th>Avg type</th><th>Avg pain</th><th>Max pain</th><th>Blood</th></tr></thead>
-            <tbody>
-              ${buckets.slice().reverse().map(b => `<tr><td>${esc(fmtShortDate(b.date))}</td><td>${b.count}</td><td>${b.avgBristol ?? '–'}</td><td>${b.avgPain ?? '–'}</td><td>${b.maxPain ?? '–'}</td><td>${b.blood ? 'Yes' : ''}</td></tr>`).join('')}
-            </tbody>
-          </table>
-        </details>
-      </div>` : ''}`;
+      <button type="button" class="doc-link" data-goto="report">${ICON.doc}<b>Doctor report</b><span aria-hidden="true">›</span></button>`;
 
     lastBuckets = multiDay ? buckets : null;
     drawCharts();
@@ -2133,78 +2136,38 @@
       `<div class="last-row ${cls}"><i></i>${e ? `${label} last noted <b>${esc(timeAgo(e.ts))}</b>` : `No ${label.toLowerCase()} logged`}</div>`).join('')}</div>`;
   }
 
-  function bowelSummaryCard(entries, D, rangeLabel, multiDay) {
-    const n = entries.length;
-    const urg = entries.filter(e => (e.urgency || 0) >= 2).length;
-    const blood = entries.filter(hasBlood).length;
-    const mucus = entries.filter(e => (e.abnormalities || []).includes('mucus')).length;
+  // The headline: bowel movements a day, liquid stools a day and days with
+  // blood, each against the same number of days before.
+  function headlineStats(D) {
+    const cur = periodStats(periodBuckets(D));
+    const prev = periodStats(periodBuckets(D, D));
+    const hasPrev = prev.n > 0;
+    const whole = v => (v > 0 && Math.round(v) === 0 ? '<1' : String(Math.round(v)));
+    const count = v => String(v);
+    const change = (a, b, fmt) => {
+      if (!hasPrev) return '';
+      if (fmt(a) === fmt(b)) return '<span class="chg same">same as before</span>';
+      const up = a > b;
+      return `<span class="chg ${up ? 'worse' : 'better'}">${up ? '↑' : '↓'} from ${esc(fmt(b))}</span>`;
+    };
+    const one = D === 1;
+    return `<div class="headline">
+      <div class="hl"><b>${esc(whole(cur.perDay))}</b><span>${one ? 'bowel movements today' : 'bowel movements a day'}</span>${change(cur.perDay, prev.perDay, whole)}</div>
+      <div class="hl"><b>${esc(whole(cur.loosePerDay))}</b><span>${one ? 'liquid (6–7) today' : 'liquid (6–7) a day'}</span>${change(cur.loosePerDay, prev.loosePerDay, whole)}</div>
+      <div class="hl ${cur.bloodDays ? 'alert' : ''}"><b>${cur.bloodDays}</b><span>${one ? 'days with blood' : `of ${D} days with blood`}</span>${change(cur.bloodDays, prev.bloodDays, count)}</div>
+    </div>`;
+  }
+
+  // The one chart Insights leads with.
+  function bowelSummaryCard(entries, multiDay) {
     return `
       <div class="card">
-        <div class="card-head"><span class="card-icon">${ICON.bowel}</span><h3>Bowel Health<br><small class="muted">Movements and signals · ${esc(rangeLabel)}</small></h3></div>
-        <div class="stat-chips">
-          <div class="stat-chip total"><b>${n}</b><span>Total</span></div>
-          <div class="stat-chip urg"><b>${urg}</b><span>Urgency</span></div>
-          <div class="stat-chip blood"><b>${blood}</b><span>Blood</span></div>
-          <div class="stat-chip mucus"><b>${mucus}</b><span>Mucus</span></div>
-        </div>
-        <p class="stat-caption">${plural(n, 'bowel movement')} across ${plural(D, 'day')}${multiDay ? ` · ${round1(n / D)} per day` : ''}</p>
-        ${multiDay ? `<div class="sub-label">Bowel movement pattern${entriesOf('infusion').length ? ' <span class="muted" style="font-weight:400">· ▼ infusion</span>' : ''}</div><div class="chart-box"><div class="chart-wrap" data-chart="countline"></div></div>` : ''}
+        <div class="card-head"><h3>${multiDay ? 'Bowel movements per day' : 'Today'}</h3><span class="muted">${entries.length} total</span></div>
+        ${multiDay ? `${entriesOf('infusion').length ? '<p class="hint card-hint">▼ marks an infusion</p>' : ''}<div class="chart-box"><div class="chart-wrap" data-chart="countline"></div></div>` : ''}
         ${lastNotedRows()}
       </div>`;
   }
 
-  const CAL_MODES = [
-    { id: 'bms', label: 'Bowel movements' },
-    { id: 'pain', label: 'Pain' },
-    { id: 'loose', label: 'Loose' },
-    { id: 'cramp', label: 'Cramping' },
-    { id: 'blood', label: 'Blood', flag: true }
-  ];
-  let calMode = 'bms';
-
-  function calLevel(b) {
-    if (calMode === 'cramp') {
-      const c = b.cramps || [];
-      if (!c.length) return '';
-      const worst = Math.max(...c.map(e => e.severity || 0));
-      return 'l' + (worst >= 7 ? 4 : worst >= 5 ? 3 : worst >= 3 ? 2 : 1);
-    }
-    if (!b.count) return '';
-    if (calMode === 'blood') return b.blood ? 'flag' : '';
-    const v = calMode === 'bms' ? b.count : calMode === 'pain' ? b.maxPain : b.items.filter(e => e.bristol >= 6).length;
-    const steps = calMode === 'pain' ? [1, 3, 5, 7] : calMode === 'bms' ? [1, 2, 4, 6] : [1, 2, 3, 4];
-    let lvl = 0;
-    steps.forEach((s, i) => { if (v >= s) lvl = i + 1; });
-    return lvl ? 'l' + lvl : '';
-  }
-
-  function calendarCard(buckets) {
-    const days = buckets.slice(-91);
-    const first = days[0].date;
-    const pad = first.getDay(); // weeks start on Sunday
-    const dows = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const legend = calMode === 'blood'
-      ? '<i style="background:var(--danger)"></i> blood noted'
-      : `less ${['l1', 'l2', 'l3', 'l4'].map(l => `<i class="cal-cell ${l}"></i>`).join('')} more`;
-    return `
-      <div class="card" id="cal-card">
-        <div class="card-head"><span class="card-icon">${ICON.list}</span><h3>Symptom calendar<br><small class="muted">Daily patterns</small></h3></div>
-        <div class="cal-toggles">${CAL_MODES.map(m => `<button type="button" class="qchip ${m.flag ? 'flag' : ''}" data-calmode="${m.id}" aria-pressed="${calMode === m.id}">${m.label}</button>`).join('')}</div>
-        <div class="cal-grid">
-          ${dows.map(d => `<span class="cal-dow">${d}</span>`).join('')}
-          ${'<span class="cal-cell out"></span>'.repeat(pad)}
-          ${days.map(b => {
-            const pain = b.count ? `, max pain ${b.maxPain}` : '';
-            const cr = (b.cramps || []).length;
-            const tip = `${fmtShortDate(b.date)}: ${plural(b.count, 'BM')}${pain}${b.blood ? ', blood' : ''}${cr ? `, ${plural(cr, 'cramping episode')}` : ''}`;
-            return `<span class="cal-cell ${calLevel(b)}" title="${esc(tip)}" aria-label="${esc(tip)}">${b.date.getDate()}</span>`;
-          }).join('')}
-        </div>
-        <div class="cal-legend">${legend}</div>
-      </div>`;
-  }
-
-  // Single-series line + area chart for daily values, with blood days marked.
   function lineChart(width, buckets, valueOf) {
     const W = Math.max(260, width);
     const H = 140;
@@ -2963,7 +2926,6 @@
     }
     renderSampleCard();
     renderSettings();
-    updateHeader();
   }
 
   // ---------- Settings / data ----------
@@ -3116,7 +3078,6 @@
       if (saveStore()) {
         toast(`Imported: ${added} new, ${updated} updated${valid.length < incoming.length ? `, ${incoming.length - valid.length} skipped` : ''}.`);
         renderSettings();
-        updateHeader();
         refreshLogExtras();
       }
     };
@@ -3131,18 +3092,7 @@
     saveStore();
     resetAllForms();
     renderSettings();
-    updateHeader();
     toast('All entries deleted');
-  }
-
-  // ---------- Header ----------
-
-  function updateHeader() {
-    const todayKey = dayKey(new Date());
-    const today = store.entries.filter(e => e.type !== 'day' && dayKey(new Date(e.ts)) === todayKey);
-    const bms = today.filter(e => e.type === 'bm').length;
-    const meals = today.filter(e => e.type === 'meal').length;
-    $('#header-sub').textContent = `Today: ${plural(bms, 'BM')} · ${plural(meals, 'meal')}`;
   }
 
   // ---------- Widget quick log (Android) ----------
@@ -3203,7 +3153,6 @@
     // Only now that they're saved can the widget's copies go.
     NATIVE.ackPending(JSON.stringify(incoming.map(e => e && e.id).filter(Boolean)));
     if (!fresh.length) return;
-    updateHeader();
     if (currentView === 'history') renderHistory();
     if (currentView === 'insights') renderInsights();
     if (currentView === 'triggers') renderTriggers();
@@ -3211,8 +3160,16 @@
     if (currentView === 'today') renderToday();
   }
 
-  // Android back button: close the calendar pop-up first. Returns whether it handled it.
-  function back() { return closeCalSheet(); }
+  // Android back button: close a pop-up, or step back to the previous screen,
+  // before leaving the app. Returns whether it handled it.
+  function back() {
+    if (closeAddSheet() || closeCalSheet()) return true;
+    if (currentView === 'log') { $('#btn-log-back').click(); return true; }
+    if (currentView === 'settings') { showView(lastMain); return true; }
+    if (currentView === 'report') { showView('insights'); return true; }
+    if (currentView !== 'today') { showView('today'); return true; }
+    return false;
+  }
   window.GutLog = { quickLog, syncWidget, back };
 
   // ---------- Init ----------
@@ -3232,7 +3189,6 @@
     buildWindowSettings();
     resetAllForms();
     setLogType('bm');
-    updateHeader();
     bindToday();
     bindCalendar();
 
@@ -3269,14 +3225,12 @@
     $('#btn-report-print').addEventListener('click', () => window.print());
     $('#btn-report-save').addEventListener('click', saveReportFile);
     $('#btn-sample').addEventListener('click', toggleSample);
-    $('#insights').addEventListener('click', ev => {
-      const m = ev.target.closest('[data-calmode]');
-      if (!m) return;
-      calMode = m.dataset.calmode;
-      renderInsights();
-      const card = $('#cal-card');
-      if (card) card.scrollIntoView({ block: 'nearest' });
-    });
+    // Charts inside a folded section are drawn when it opens.
+    $('#insights').addEventListener('toggle', drawCharts, true);
+    $('#ins-mode').addEventListener('change', ev => { insMode = ev.target.value; renderInsights(); });
+    $('#btn-settings-back').addEventListener('click', () => showView(lastMain));
+    $('#fab').addEventListener('click', () => openAddSheet());
+    bindAddSheet();
 
     $('#log-switch').addEventListener('change', ev => {
       // Switching type drops any half-finished edit.
@@ -3339,11 +3293,8 @@
     window.addEventListener('storage', ev => {
       if (ev.key !== STORE_KEY) return;
       store = loadStore();
-      updateHeader();
-      if (currentView === 'history') renderHistory();
       if (currentView === 'calendar') renderCalendar();
       if (currentView === 'insights') renderInsights();
-      if (currentView === 'triggers') renderTriggers();
       if (currentView === 'log') refreshLogExtras();
       if (currentView === 'today') renderToday();
     });
