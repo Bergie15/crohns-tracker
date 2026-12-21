@@ -74,7 +74,7 @@ If the widget looks wrong after an update, remove it (long-press → **Remove**)
 
 - Everything stays on your phone. The app has **no internet permission**, so it can't send anything anywhere.
 - The app keeps a second copy in its private files, which Android's own phone backup (Google or Samsung Cloud) includes.
-- To show your doctor: **Insights → Doctor report → Share with your doctor** makes a link (passcode-protected and set to expire after 1–7 days, 7 by default) and **Share…** sends it by text or email. The report is inside the link; nothing is uploaded.
+- To show your doctor: **Insights → Doctor report → Save as PDF** opens Android's print screen. Pick **Save as PDF** at the top, tap the PDF button, and save it to Downloads or Drive; then attach it to an email or text, or upload it to your patient portal. Nothing is uploaded by Gut Log.
 - **Automatic backup (recommended):** open **Settings** (⚙ on Today) → **Automatic backup** → **Choose where to save**, then pick **Drive** in the save screen and tap **Save**.
   - After that, Gut Log updates that file about 15 seconds after you log something, and when you open the app if the last backup is more than a day old. The Drive app does the uploading; Gut Log still never goes online.
   - Settings shows when the last backup happened. Today shows a red chip if it stops working (for example, if Drive no longer lets Gut Log write the file); tap it and choose the file again.
