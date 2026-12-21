@@ -2676,9 +2676,7 @@
     const c = periodStats(cur);
     if (!c.n) return { empty: `No bowel movements in the last ${range.days} days.` };
     const hasPrev = prev.length >= 7;
-    const showPrev = range.days <= 30 && hasPrev;
     const r2 = v => Math.round(v * 100) / 100;
-    const chartFrom = showPrev ? prev[0].date : cur[0].date;
     const infusions = entriesOf('infusion');
     // Cramping episodes per day, for the chart's cramping row.
     const crampDays = new Map();
@@ -2729,17 +2727,7 @@
         b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
         crampsOn(b.key)
       ]),
-      prevDaily: showPrev ? prev.map(b => [
-        b.items.length,
-        b.items.filter(e => e.bristol >= 6).length,
-        b.items.some(hasBlood) ? 1 : 0,
-        b.items.filter(e => (e.urgency || 0) >= 2).length,
-        0,
-        b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0,
-        b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
-        crampsOn(b.key)
-      ]) : null,
-      infDays: infusions.filter(e => new Date(e.ts) >= chartFrom).map(e => dayKey(new Date(e.ts))),
+      infDays: infusions.filter(e => new Date(e.ts) >= cur[0].date).map(e => dayKey(new Date(e.ts))),
       inf,
       food: watch.length || fine.length ? { watch, fine, win: [getWindow().start, getWindow().end] } : null,
       checks: checks.length ? { n: checks.length, stress: avgOf('stress'), sleep: avgOf('sleepHours'), quality: avgOf('sleepQuality') } : null,

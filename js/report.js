@@ -40,7 +40,7 @@
 .rpt .chg.worse{color:var(--r-worse)}.rpt .chg.better{color:var(--r-better)}.rpt .chg.same{color:var(--r-muted);font-weight:400}
 .rpt .fig svg{display:block;width:100%;height:auto}
 .rpt .fig text{fill:var(--r-muted);font-size:11px;font-family:inherit}
-.rpt .fig text.pv{fill:#fff;font-size:9px;font-weight:700}.rpt .fig text.ax{font-weight:600}
+.rpt .fig text.pv{fill:#fff;font-size:9px;font-weight:700}.rpt .fig text.pv.lo{fill:#7a2a20}.rpt .fig text.ax{font-weight:600}.rpt .fig text.bv{font-size:9px;fill:var(--r-ink);font-weight:600}.rpt .fig text.dn{font-size:10px;fill:var(--r-ink)}.rpt .fig text.dn.we{fill:var(--r-muted)}.rpt .fig text.mo{font-size:10px;font-weight:700;fill:var(--r-ink)}
 .rpt-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--r-muted);margin-top:4px}
 .rpt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .rpt-cons{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;font-size:.8rem}
@@ -112,26 +112,28 @@
   ];
 
   // Daily bars split into liquid (6–7) and other stools, with a row per
-  // symptom underneath; the previous period, when shown, is drawn paler to
-  // the left; infusions are a dashed line through everything.
+  // symptom underneath, for this period only. Every day is labelled with its
+  // date (on long periods, every Monday), the month is written under the 1st,
+  // and faint lines separate the weeks. Infusions run through everything.
   function dailyChart(m) {
-    const cur = arr(m.daily), prev = arr(m.prevDaily);
-    const p0 = prev.length;
-    const all = prev.concat(cur);
+    const all = arr(m.daily);
     if (!all.length) return '';
-    const start = addDays(m.from, -p0);
+    const start = m.from;
     const infDays = new Set(arr(m.infDays).filter(isKey));
     const ROW = 17;
     const W = 560, barsH = 132, mg = { top: 18, right: 8, left: 62 };
     const tracksTop = mg.top + barsH + 8;
-    const H = tracksTop + TRACKS.length * ROW + 22;
+    const tracksEnd = tracksTop + TRACKS.length * ROW;
+    const H = tracksEnd + 34;
     const iw = W - mg.left - mg.right, ih = barsH;
     const ticks = niceTicks(Math.max(2, ...all.map(d => num(arr(d)[0]))));
     const max = ticks[ticks.length - 1];
-    const step = iw / all.length, bw = Math.max(1.5, step - Math.min(2, step * 0.25));
+    const step = iw / all.length, bw = Math.max(1.5, step - Math.min(3, step * 0.22));
     const y = v => mg.top + ih - (v / max) * ih;
-    const maxR = Math.max(1.6, Math.min(5.5, step / 2 - 0.3));
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bowel movements per day, liquid and other, with urgency, pain, blood, mucus and cramping by day">`;
+    const maxR = Math.max(1.6, Math.min(5.5, step / 2 - 0.5));
+    const everyDay = step >= 11;
+    const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each day of the period: bowel movements, liquid and other, with urgency, pain, blood, mucus and cramping">`;
     ticks.forEach(t => {
       s += `<line x1="${mg.left}" x2="${W - mg.right}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? '#eef1f4' : '#c9d1d8'}"/>`;
       s += `<text x="${mg.left - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
@@ -142,38 +144,46 @@
       s += `<rect x="${mg.left}" y="${cy - ROW / 2 + 1}" width="${iw}" height="${ROW - 2}" fill="${r % 2 ? '#fff' : '#f6f8fa'}"/>`;
       s += `<text x="${mg.left - 6}" y="${cy + 4}" text-anchor="end">${t.label}</text>`;
     });
-    if (p0) {
-      const xs = mg.left + p0 * step;
-      s += `<line x1="${xs}" x2="${xs}" y1="${mg.top - 8}" y2="${tracksTop + TRACKS.length * ROW}" stroke="#9aa7b2" stroke-dasharray="3 3"/>`;
-      s += `<text x="${xs - 6}" y="${mg.top - 6}" text-anchor="end">previous period</text><text x="${xs + 6}" y="${mg.top - 6}">this period</text>`;
-    }
-    const every = Math.ceil(all.length / 6);
     all.forEach((d, i) => {
       const day = addDays(start, i);
+      const date = dateFromKey(day);
       const v = arr(d);
       const n = num(v[0]), loose = Math.min(n, num(v[1])), other = n - loose;
-      const x0 = mg.left + i * step + (step - bw) / 2, cx = x0 + bw / 2;
-      const op = i < p0 ? ' opacity=".45"' : '';
-      if (other) s += `<rect x="${x0}" y="${y(other)}" width="${bw}" height="${y(0) - y(other)}" fill="var(--r-formed)"${op}/>`;
-      if (loose) s += `<rect x="${x0}" y="${y(n)}" width="${bw}" height="${y(other) - y(n)}" fill="var(--r-loose)"${op}/>`;
+      const xl = mg.left + i * step;
+      const x0 = xl + (step - bw) / 2, cx = x0 + bw / 2;
+      // A faint line before each Monday splits the weeks.
+      if (i > 0 && date.getDay() === 1) s += `<line x1="${xl}" x2="${xl}" y1="${mg.top}" y2="${tracksEnd + 14}" stroke="#cfd7de" stroke-width="1"/>`;
+      const tip = [`${WD[date.getDay()]} ${shortFmt(day)}`, `${plural(n, 'BM')}${loose ? `, ${loose} liquid` : ''}`,
+        num(v[3]) ? `${num(v[3])} urgent` : '', num(v[5]) ? `worst pain ${num(v[5])}/10` : '', v[2] ? 'blood' : '',
+        num(v[6]) ? `mucus ×${num(v[6])}` : '', num(v[7]) ? `cramping ×${num(v[7])}` : ''].filter(Boolean).join(' · ');
+      s += `<g><title>${esc(tip)}</title>`;
+      if (other) s += `<rect x="${x0}" y="${y(other)}" width="${bw}" height="${y(0) - y(other)}" fill="var(--r-formed)"/>`;
+      if (loose) s += `<rect x="${x0}" y="${y(n)}" width="${bw}" height="${y(other) - y(n)}" fill="var(--r-loose)"/>`;
+      if (n && everyDay) s += `<text x="${cx}" y="${y(n) - 3}" text-anchor="middle" class="bv">${n}</text>`;
       TRACKS.forEach((t, r) => {
         const cy = tracksTop + r * ROW + ROW / 2;
         const val = num(v[t.i]);
         if (!val) return;
         if (t.kind === 'pain') {
-          // Shaded by the day's worst pain; 7+ is solid.
+          // Shaded by the day's worst pain, with the number when there's room.
           const a = Math.min(1, 0.18 + val / 8);
-          s += `<rect x="${x0}" y="${cy - ROW / 2 + 2}" width="${bw}" height="${ROW - 4}" rx="2" fill="${t.color}" fill-opacity="${a.toFixed(2)}"${op}/>`;
-          if (val >= 7 && step >= 9) s += `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" class="pv"${op}>${val}</text>`;
+          s += `<rect x="${x0}" y="${cy - ROW / 2 + 2}" width="${bw}" height="${ROW - 4}" rx="2" fill="${t.color}" fill-opacity="${a.toFixed(2)}"/>`;
+          if (everyDay) s += `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" class="${val >= 4 ? 'pv' : 'pv lo'}">${val}</text>`;
         } else {
           // Dot size grows with how many times that day.
           const rr = t.kind === 'yes' ? maxR * 0.8 : Math.min(maxR, maxR * (0.55 + 0.2 * (val - 1)));
-          s += `<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(2)}" fill="${t.color}"${op}/>`;
+          s += `<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(2)}" fill="${t.color}"/>`;
         }
       });
-      const last = i === all.length - 1;
-      if ((all.length - 1 - i) % every === 0) s += `<text x="${last ? x0 + bw : cx}" y="${H - 6}" text-anchor="${last ? 'end' : 'middle'}">${esc(shortFmt(day))}</text>`;
-      if (infDays.has(day)) s += `<line x1="${cx}" x2="${cx}" y1="${mg.top}" y2="${tracksTop + TRACKS.length * ROW}" stroke="var(--r-inf)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${cx - 5},${mg.top - 9}h10l-5,7z" fill="var(--r-inf)"/>`;
+      s += '</g>';
+      // Date under each day (or each Monday on long periods); month under the 1st.
+      if (everyDay || date.getDay() === 1 || i === 0) {
+        s += `<text x="${cx}" y="${tracksEnd + 12}" text-anchor="middle" class="${date.getDay() === 0 || date.getDay() === 6 ? 'dn we' : 'dn'}">${date.getDate()}</text>`;
+      }
+      if (i === 0 || date.getDate() === 1) {
+        s += `<text x="${xl + 1}" y="${tracksEnd + 26}" class="mo">${esc(date.toLocaleDateString([], { month: 'short' }))}</text>`;
+      }
+      if (infDays.has(day)) s += `<line x1="${cx}" x2="${cx}" y1="${mg.top}" y2="${tracksEnd}" stroke="var(--r-inf)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${cx - 5},${mg.top - 9}h10l-5,7z" fill="var(--r-inf)"/>`;
     });
     return s + '</svg>';
   }
@@ -266,7 +276,7 @@
           <h2>Day by day</h2>
           <div class="fig">${dailyChart(m)}</div>
           <div class="rpt-legend"><span><i style="background:var(--r-loose)"></i>Liquid / very soft (6–7)</span><span><i style="background:var(--r-formed)"></i>Other stools</span>${showInfLegend ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
-          <p class="rpt-foot" style="margin-top:4px">Bars: bowel movements each day. Rows below: a dot means it happened that day, bigger for more times; pain is shaded by the day's worst score (7+ written in).</p>
+          <p class="rpt-foot" style="margin-top:4px">Bars: bowel movements each day (count on top). Rows below: a dot means it happened that day, bigger for more times; pain shows the day's worst score. Dates run along the bottom; lines mark the start of each week (Monday).</p>
         </section>
 
         ${todN ? `<section>
