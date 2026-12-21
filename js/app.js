@@ -2725,7 +2725,8 @@
         b.items.filter(e => new Date(e.ts).getHours() < 6).length,
         b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0,
         b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
-        crampsOn(b.key)
+        crampsOn(b.key),
+        b.items.slice().sort((x, y) => x.ts.localeCompare(y.ts)).map(e => e.bristol)
       ]),
       infDays: infusions.filter(e => new Date(e.ts) >= cur[0].date).map(e => dayKey(new Date(e.ts))),
       inf,

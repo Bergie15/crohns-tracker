@@ -40,7 +40,7 @@
 .rpt .chg.worse{color:var(--r-worse)}.rpt .chg.better{color:var(--r-better)}.rpt .chg.same{color:var(--r-muted);font-weight:400}
 .rpt .fig svg{display:block;width:100%;height:auto}
 .rpt .fig text{fill:var(--r-muted);font-size:11px;font-family:inherit}
-.rpt .fig text.pv{fill:#fff;font-size:9px;font-weight:700}.rpt .fig text.pv.lo{fill:#7a2a20}.rpt .fig text.ax{font-weight:600}.rpt .fig text.bv{font-size:9px;fill:var(--r-ink);font-weight:600}.rpt .fig text.dn{font-size:10px;fill:var(--r-ink)}.rpt .fig text.dn.we{fill:var(--r-muted)}.rpt .fig text.mo{font-size:10px;font-weight:700;fill:var(--r-ink)}
+.rpt .fig text.pv{fill:#fff;font-size:9px;font-weight:700}.rpt .fig text.pv.lo{fill:#7a2a20}.rpt .fig text.ax{font-weight:600}.rpt .fig text.tv{font-size:9px;font-weight:700}.rpt .fig text.bv{font-size:9px;fill:var(--r-ink);font-weight:600}.rpt .fig text.dn{font-size:10px;fill:var(--r-ink)}.rpt .fig text.dn.we{fill:var(--r-muted)}.rpt .fig text.mo{font-size:10px;font-weight:700;fill:var(--r-ink)}
 .rpt-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--r-muted);margin-top:4px}
 .rpt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .rpt-cons{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;font-size:.8rem}
@@ -102,7 +102,12 @@
   // ---------- Rendering ----------
 
   // Symptom rows under the daily bars, one mark per day (the model's daily
-  // arrays: [BMs, liquid, blood, urgent, night, max pain, mucus, cramps]).
+  // arrays: [BMs, liquid, blood, urgent, night, max pain, mucus, cramps,
+  // Bristol types in the order they happened (0 = gas only)]).
+  const TYPE_FILL = ['#d5dbe0', '#b5652b', '#d08a52', '#7fae8c', '#5f9a70', '#a7bfd8', '#4f86c6', '#1f5fa8'];
+  const TYPE_INK = ['#4a5560', '#fff', '#fff', '#fff', '#fff', '#14202b', '#fff', '#fff'];
+  const typeIndex = t => (Number.isInteger(t) && t >= 0 && t <= 7 ? t : 0);
+
   const TRACKS = [
     { label: 'Urgency', i: 3, color: 'var(--r-urg)', kind: 'count' },
     { label: 'Pain', i: 5, color: 'var(--r-pain)', kind: 'pain' },
@@ -150,15 +155,24 @@
       const v = arr(d);
       const n = num(v[0]), loose = Math.min(n, num(v[1])), other = n - loose;
       const xl = mg.left + i * step;
+      const typeList = arr(v[8]).map(typeIndex).map(t => (t ? t : 'gas')).join(', ');
       const x0 = xl + (step - bw) / 2, cx = x0 + bw / 2;
       // A faint line before each Monday splits the weeks.
       if (i > 0 && date.getDay() === 1) s += `<line x1="${xl}" x2="${xl}" y1="${mg.top}" y2="${tracksEnd + 14}" stroke="#cfd7de" stroke-width="1"/>`;
-      const tip = [`${WD[date.getDay()]} ${shortFmt(day)}`, `${plural(n, 'BM')}${loose ? `, ${loose} liquid` : ''}`,
+      const tip = [`${WD[date.getDay()]} ${shortFmt(day)}`, `${plural(n, 'BM')}${typeList ? ` (types ${typeList})` : ''}`,
         num(v[3]) ? `${num(v[3])} urgent` : '', num(v[5]) ? `worst pain ${num(v[5])}/10` : '', v[2] ? 'blood' : '',
         num(v[6]) ? `mucus ×${num(v[6])}` : '', num(v[7]) ? `cramping ×${num(v[7])}` : ''].filter(Boolean).join(' · ');
       s += `<g><title>${esc(tip)}</title>`;
-      if (other) s += `<rect x="${x0}" y="${y(other)}" width="${bw}" height="${y(0) - y(other)}" fill="var(--r-formed)"/>`;
-      if (loose) s += `<rect x="${x0}" y="${y(n)}" width="${bw}" height="${y(other) - y(n)}" fill="var(--r-loose)"/>`;
+      // One block per bowel movement, first of the day at the bottom, with its Bristol type.
+      const types = arr(v[8]).slice(0, n);
+      const unit = y(0) - y(1);
+      const blocks = types.length === n ? types : Array.from({ length: n }, (_, k) => (k < other ? 4 : 6));
+      blocks.forEach((t, k) => {
+        const ti = typeIndex(t);
+        const top = y(k + 1);
+        s += `<rect x="${x0}" y="${(top + 0.5).toFixed(1)}" width="${bw}" height="${Math.max(1, unit - 1).toFixed(1)}" rx="1.5" fill="${TYPE_FILL[ti]}"/>`;
+        if (everyDay && unit >= 9) s += `<text x="${cx}" y="${(top + unit / 2 + 3.5).toFixed(1)}" text-anchor="middle" class="tv" style="fill:${TYPE_INK[ti]}">${ti ? ti : 'G'}</text>`;
+      });
       if (n && everyDay) s += `<text x="${cx}" y="${y(n) - 3}" text-anchor="middle" class="bv">${n}</text>`;
       TRACKS.forEach((t, r) => {
         const cy = tracksTop + r * ROW + ROW / 2;
@@ -275,8 +289,8 @@
         <section>
           <h2>Day by day</h2>
           <div class="fig">${dailyChart(m)}</div>
-          <div class="rpt-legend"><span><i style="background:var(--r-loose)"></i>Liquid / very soft (6–7)</span><span><i style="background:var(--r-formed)"></i>Other stools</span>${showInfLegend ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
-          <p class="rpt-foot" style="margin-top:4px">Bars: bowel movements each day (count on top). Rows below: a dot means it happened that day, bigger for more times; pain shows the day's worst score. Dates run along the bottom; lines mark the start of each week (Monday).</p>
+          <div class="rpt-legend"><span>Bristol type:</span>${[1, 2, 3, 4, 5, 6, 7].map(t => `<span><i style="background:${TYPE_FILL[t]}"></i>${t}</span>`).join('')}<span><i style="background:${TYPE_FILL[0]}"></i>G = gas only</span>${showInfLegend ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
+          <p class="rpt-foot" style="margin-top:4px">Bars: one block per bowel movement, first of the day at the bottom, numbered with its Bristol type (1–2 hard, 3–4 typical, 5–7 loose); the day's total is on top. Rows below: a dot means it happened that day, bigger for more times; pain shows the day's worst score. Dates run along the bottom; lines mark the start of each week (Monday).</p>
         </section>
 
         ${todN ? `<section>
@@ -342,9 +356,9 @@
           <details${opts.openDetails ? ' open' : ''}>
             <summary>Day-by-day detail</summary>
             <div class="rpt-scroll"><table style="margin-top:8px">
-              <thead><tr><th>Date</th><th class="n">BMs</th><th class="n">Liquid 6–7</th><th class="n">Urgent</th><th class="n">Night</th><th class="n">Max pain</th><th>Blood</th></tr></thead>
+              <thead><tr><th>Date</th><th class="n">BMs</th><th>Bristol types</th><th class="n">Liquid 6–7</th><th class="n">Urgent</th><th class="n">Night</th><th class="n">Max pain</th><th>Blood</th></tr></thead>
               <tbody>${arr(m.daily).map((d, i) => ({ d: arr(d), k: addDays(m.from, i) })).reverse().map(({ d, k }) =>
-                `<tr><td>${esc(shortFmt(k))}</td><td class="n">${num(d[0])}</td><td class="n">${num(d[1])}</td><td class="n">${num(d[3])}</td><td class="n">${num(d[4])}</td><td class="n">${num(d[0]) ? num(d[5]) : '–'}</td><td>${d[2] ? 'Yes' : ''}</td></tr>`).join('')}</tbody>
+                `<tr><td>${esc(shortFmt(k))}</td><td class="n">${num(d[0])}</td><td>${arr(d[8]).map(typeIndex).map(t => (t ? t : 'G')).join(', ')}</td><td class="n">${num(d[1])}</td><td class="n">${num(d[3])}</td><td class="n">${num(d[4])}</td><td class="n">${num(d[0]) ? num(d[5]) : '–'}</td><td>${d[2] ? 'Yes' : ''}</td></tr>`).join('')}</tbody>
             </table></div>
           </details>
         </section>
