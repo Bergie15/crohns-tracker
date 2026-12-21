@@ -2680,6 +2680,10 @@
     const r2 = v => Math.round(v * 100) / 100;
     const chartFrom = showPrev ? prev[0].date : cur[0].date;
     const infusions = entriesOf('infusion');
+    // Cramping episodes per day, for the chart's cramping row.
+    const crampDays = new Map();
+    crampEntries().forEach(e => { const k = dayKey(new Date(e.ts)); crampDays.set(k, (crampDays.get(k) || 0) + 1); });
+    const crampsOn = k => crampDays.get(k) || 0;
 
     let inf = null;
     const st = infusionStatus();
@@ -2721,9 +2725,20 @@
         b.items.some(hasBlood) ? 1 : 0,
         b.items.filter(e => (e.urgency || 0) >= 2).length,
         b.items.filter(e => new Date(e.ts).getHours() < 6).length,
-        b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0
+        b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0,
+        b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
+        crampsOn(b.key)
       ]),
-      prevDaily: showPrev ? prev.map(b => [b.items.length, b.items.filter(e => e.bristol >= 6).length, b.items.some(hasBlood) ? 1 : 0]) : null,
+      prevDaily: showPrev ? prev.map(b => [
+        b.items.length,
+        b.items.filter(e => e.bristol >= 6).length,
+        b.items.some(hasBlood) ? 1 : 0,
+        b.items.filter(e => (e.urgency || 0) >= 2).length,
+        0,
+        b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0,
+        b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
+        crampsOn(b.key)
+      ]) : null,
       infDays: infusions.filter(e => new Date(e.ts) >= chartFrom).map(e => dayKey(new Date(e.ts))),
       inf,
       food: watch.length || fine.length ? { watch, fine, win: [getWindow().start, getWindow().end] } : null,
