@@ -47,6 +47,12 @@ class BristolWidget : AppWidgetProvider() {
             ACTION_CLEAR -> d.reset()
             ACTION_LOG -> log(context, d)
             ACTION_UNDO -> undo(context, d)
+            ACTION_STRESS -> {
+                // Replace any rating still waiting in the queue, then queue this one.
+                val entry = Draft.stressEntry(value)
+                Store.removePending(context, entry.optString("id"))
+                Store.addPending(context, entry)
+            }
             ACTION_MORE -> {
                 // Continue in the app with whatever is selected so far.
                 val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -99,6 +105,7 @@ class BristolWidget : AppWidgetProvider() {
         private const val ACTION_LOG = PREFIX + "LOG"
         private const val ACTION_UNDO = PREFIX + "UNDO"
         private const val ACTION_MORE = PREFIX + "MORE"
+        private const val ACTION_STRESS = PREFIX + "STRESS"
         private const val EXTRA_VALUE = "value"
 
         // Bristol 1-7, then "Gas only" (Draft.GAS_ONLY).
@@ -111,6 +118,7 @@ class BristolWidget : AppWidgetProvider() {
         // The first four of Draft.ABNORMALITIES: bright red, dark, black/tarry, mucus.
         private val ABN_IDS = intArrayOf(R.id.a_blood_bright, R.id.a_blood_dark, R.id.a_black_tarry, R.id.a_mucus)
         private val WHEN_IDS = intArrayOf(R.id.w0, R.id.w1, R.id.w2, R.id.w3)
+        private val STRESS_IDS = intArrayOf(R.id.s1, R.id.s2, R.id.s3, R.id.s4, R.id.s5)
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -139,13 +147,14 @@ class BristolWidget : AppWidgetProvider() {
             setInt(viewId, "setBackgroundResource", if (on) onRes else R.drawable.widget_chip)
 
         /** Header shared by both widgets: today's count, status and what's next. */
-        fun header(context: Context, v: RemoteViews, head: Int, status: Int, next: Int) {
+        fun header(context: Context, v: RemoteViews, head: Int, status: Int, next: Int): Today {
             val t = Today.load(context)
             v.setTextViewText(head, t.headline())
             v.setTextViewText(status, t.statusLabel())
             v.setTextColor(status, t.statusColor(context))
             v.setTextViewText(next, t.next)
             v.setViewVisibility(next, if (t.next.isEmpty()) View.GONE else View.VISIBLE)
+            return t
         }
 
         private fun update(context: Context, manager: AppWidgetManager, id: Int) {
@@ -153,7 +162,13 @@ class BristolWidget : AppWidgetProvider() {
             val v = RemoteViews(context.packageName, R.layout.widget_bristol)
             val cramp = d.mode == Draft.MODE_CRAMP
 
-            header(context, v, R.id.head, R.id.status, R.id.next)
+            val today = header(context, v, R.id.head, R.id.status, R.id.next)
+            STRESS_IDS.forEachIndexed { i, viewId ->
+                val on = today.stress == i + 1
+                v.setOnClickPendingIntent(viewId, tap(context, id, ACTION_STRESS, i + 1, 700 + i))
+                v.chip(viewId, on, R.drawable.widget_chip_cramp_on)
+                v.setTextColor(viewId, context.getColor(if (on) R.color.widget_cramp_text else R.color.widget_text))
+            }
             val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             v.setOnClickPendingIntent(R.id.header, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
 

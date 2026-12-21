@@ -43,10 +43,11 @@ Both show your day at the top: **"3 today · last 8:14"** with Normal / Watch / 
 
 **Quick (4×2):** tap a stool type (1–7 or **Gas**) and it's logged right away, timed at the tap. A bar shows "✓ Logged type 6 at 8:14" with **Undo** for two minutes.
 - **Cramp** asks how bad (Mild / Moderate / Severe) and logs it.
-- **Water +8 oz** logs a glass of water.
 - **Details** opens the full form in the app.
 
-**Full (4×4):** pick a type, then pain, urgency, and blood or mucus, then **Log ✓**.
+**Full (4×4):** the **Stress** row under the header rates today from Very low to Very high; tap again to change it.
+
+Pick a type, then pain, urgency, and blood or mucus, then **Log ✓**.
 - **When** logs it **15m / 30m / 1h ago** if you're catching up.
 - The **Bowel / Cramp** switch at the top turns it into a cramp logger; the pain row becomes severity.
 - **More…** opens the full form in the app with your picks filled in (for color, other symptoms and notes). **Clear** resets.
