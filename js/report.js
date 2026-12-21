@@ -66,6 +66,8 @@
 .rpt-tod{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:.78rem}
 .rpt-tod .tr{background:#eef1f4;border-radius:3px;height:11px}
 .rpt-tod .tr span{display:block;height:100%;border-radius:3px;background:#4f86c6}
+.rpt-foods{margin:0;padding-left:18px;columns:2;column-gap:20px}
+.rpt-foods li{margin:2px 0;break-inside:avoid}
 .rpt-flags{list-style:none;margin:0;padding:0}
 .rpt-flags li{padding:5px 0 5px 22px;position:relative}
 .rpt-flags li::before{content:"!";position:absolute;left:0;top:5px;width:15px;height:15px;border-radius:50%;background:var(--r-worse);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
@@ -210,9 +212,12 @@
 
     const inf = m.inf && typeof m.inf === 'object' ? m.inf : null;
     const cyc = inf && inf.cyc && typeof inf.cyc === 'object' ? inf.cyc : null;
-    const food = m.food && typeof m.food === 'object' ? m.food : null;
-    const watch = food ? arr(food.watch).slice(0, 8) : [];
-    const fine = food ? arr(food.fine).slice(0, 12) : [];
+    // Foods the patient listed, then any the app noticed that aren't already on it.
+    const cap = f => f.charAt(0).toUpperCase() + f.slice(1);
+    const mine = arr(m.foods).map(f => cap(str(f, 60).trim())).filter(Boolean).slice(0, 30);
+    const have = new Set(mine.map(f => f.toLowerCase()));
+    const noticed = arr(m.noticed).map(f => cap(str(f, 60).trim())).filter(f => f && !have.has(f.toLowerCase())).slice(0, 10);
+    const foods = mine.length + noticed.length > 0;
     const checks = m.checks && typeof m.checks === 'object' && num(m.checks.n) ? m.checks : null;
     const notes = str(m.notes, 4000).trim();
     const name = str(m.name, 120).trim();
@@ -270,13 +275,11 @@
             <p class="rpt-foot" style="margin-top:6px">${cyc.worse ? 'Symptoms were worse in the weeks before the next infusion than just after one. That pattern is sometimes called "wearing off" and is worth mentioning to your doctor.' : 'Symptoms were about the same early and late in the cycle.'}</p>` : ''}
         </section>` : ''}
 
-        ${watch.length || fine.length || checks ? `
+        ${foods || checks ? `
         <section class="rpt-two">
-          ${watch.length || fine.length ? `<div>
-            <h2>Food patterns</h2>
-            ${watch.length ? `<p><b>Often followed by symptoms:</b> ${watch.map(w => `${esc(str(arr(w)[0], 80))} (${num(arr(w)[1])} of ${num(arr(w)[2])} times)`).join(', ')}</p>` : ''}
-            ${fine.length ? `<p><b>Usually tolerated:</b> ${fine.map(f => esc(str(f, 80))).join(', ')}</p>` : ''}
-            <p class="rpt-foot">Symptoms within ${num(arr(food.win)[0])}–${num(arr(food.win)[1])} h of eating; patterns, not proof.</p>
+          ${foods ? `<div>
+            <h2>Foods that agitate symptoms in a flare</h2>
+            <ul class="rpt-foods">${mine.map(f => `<li>${esc(f)}</li>`).join('')}${noticed.map(f => `<li>${esc(f)} <span class="rpt-foot">(noticed by Gut Log)</span></li>`).join('')}</ul>
           </div>` : ''}
           ${checks ? `<div>
             <h2>Stress &amp; sleep</h2>

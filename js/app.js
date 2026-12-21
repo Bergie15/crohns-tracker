@@ -2603,6 +2603,7 @@
 
   const NOTES_KEY = 'gutlog.reportNotes';
   const NAME_KEY = 'gutlog.reportName';
+  const FOODS_KEY = 'gutlog.reportFoods';
   // Buckets for `days` days ending `endOffset` days before today.
   function periodBuckets(days, endOffset = 0) {
     const end = startOfDay(new Date()); end.setDate(end.getDate() - endOffset);
@@ -2700,8 +2701,7 @@
     }
 
     const trig = analyzeTriggers();
-    const watch = trig ? trig.results.filter(r => r.status === 'trigger').slice(0, 5).map(r => [r.label, r.followed, r.timesEaten]) : [];
-    const fine = trig ? trig.results.filter(r => r.status === 'fine' && r.kind === 'food').slice(0, 8).map(r => r.label) : [];
+    const noticed = trig ? trig.results.filter(r => r.status === 'trigger').slice(0, 10).map(r => r.label) : [];
     const checks = entriesOf('day').filter(d => dateFromKey(d.date) >= cur[0].date);
     const avgOf = k => { const v = checks.map(x => x[k]).filter(x => x != null); return v.length ? r2(v.reduce((s, x) => s + x, 0) / v.length) : null; };
 
@@ -2730,7 +2730,8 @@
       ]),
       infDays: infusions.filter(e => new Date(e.ts) >= cur[0].date).map(e => dayKey(new Date(e.ts))),
       inf,
-      food: watch.length || fine.length ? { watch, fine, win: [getWindow().start, getWindow().end] } : null,
+      foods: pref(FOODS_KEY).split(/[,\n]/).map(f => f.trim()).filter(Boolean),
+      noticed,
       checks: checks.length ? { n: checks.length, stress: avgOf('stress'), sleep: avgOf('sleepHours'), quality: avgOf('sleepQuality') } : null,
       notes: pref(NOTES_KEY)
     };
@@ -2754,6 +2755,7 @@
     $('#report-range').innerHTML = radios('reportRange', REPORT_RANGES, reportRange);
     $('#f-report-notes').value = pref(NOTES_KEY);
     $('#f-report-name').value = pref(NAME_KEY);
+    $('#f-report-foods').value = pref(FOODS_KEY);
     $('#report').innerHTML = reportHtml();
   }
 
@@ -3343,7 +3345,7 @@
     $('#report-range').addEventListener('change', ev => { reportRange = ev.target.value; renderReport(); });
 
     let reportTimer;
-    [['#f-report-notes', NOTES_KEY], ['#f-report-name', NAME_KEY]].forEach(([sel, key]) => {
+    [['#f-report-notes', NOTES_KEY], ['#f-report-name', NAME_KEY], ['#f-report-foods', FOODS_KEY]].forEach(([sel, key]) => {
       $(sel).addEventListener('input', ev => {
         try { localStorage.setItem(key, ev.target.value); } catch (e) { /* ignore */ }
         clearTimeout(reportTimer);
