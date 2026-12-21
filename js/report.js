@@ -27,10 +27,6 @@
 .rpt-meta{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.82rem;color:var(--r-muted)}
 .rpt-meta b{color:var(--r-ink);font-weight:600;white-space:nowrap}
 .rpt-blank{display:inline-block;min-width:150px;border-bottom:1px solid var(--r-muted)}
-.rpt-glance{background:var(--r-soft);border-radius:10px;padding:12px 14px;margin-top:14px}
-.rpt-glance h2{margin-bottom:6px}
-.rpt-glance ul{margin:0;padding-left:18px}
-.rpt-glance li{margin:3px 0}
 .rpt-scroll{overflow-x:auto}
 .rpt table{width:100%;border-collapse:collapse;font-size:.82rem}
 .rpt th,.rpt td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--r-rule);vertical-align:top}
@@ -38,14 +34,38 @@
 .rpt td.n,.rpt th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rpt .chg{font-weight:600;white-space:nowrap}
 .rpt .chg.worse{color:var(--r-worse)}.rpt .chg.better{color:var(--r-better)}.rpt .chg.same{color:var(--r-muted);font-weight:400}
-.rpt .fig svg{display:block;width:100%;height:auto}
-.rpt .fig text{fill:var(--r-muted);font-size:11px;font-family:inherit}
-.rpt .fig text.pv{fill:#fff;font-size:9px;font-weight:700}.rpt .fig text.pv.lo{fill:#7a2a20}.rpt .fig text.ax{font-weight:600}.rpt .fig text.tv{font-size:9px;font-weight:700}.rpt .fig text.bv{font-size:9px;fill:var(--r-ink);font-weight:600}.rpt .fig text.dn{font-size:10px;fill:var(--r-ink)}.rpt .fig text.dn.we{fill:var(--r-muted)}.rpt .fig text.mo{font-size:10px;font-weight:700;fill:var(--r-ink)}
 .rpt-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--r-muted);margin-top:4px}
 .rpt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .rpt-cons{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;font-size:.8rem}
 .rpt-cons .bar{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:1px;background:#fff}
 .rpt-cons .bar span{display:block;height:100%}
+.rpt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:14px}
+.rpt-tile{border:1px solid var(--r-rule);border-radius:10px;padding:8px 10px;background:var(--r-soft)}
+.rpt-tile .k{font-size:.72rem;color:var(--r-muted);font-weight:700}
+.rpt-tile .v{font-size:1.55rem;font-weight:800;line-height:1.1;margin-top:2px}
+.rpt-tile .v small{font-size:.78rem;font-weight:600;color:var(--r-muted)}
+.rpt-tile .c{font-size:.72rem;margin-top:3px;color:var(--r-muted)}
+.rpt-tile.alert .v{color:var(--r-worse)}
+.rpt-tile.inf .v{font-size:1.15rem;color:var(--r-inf)}
+.rpt-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.rpt-cal .wd{font-size:.7rem;font-weight:700;color:var(--r-muted);text-align:center}
+.rpt-cd{border-radius:8px;min-height:62px;padding:4px 5px;position:relative;border:1px solid transparent;background:#f4f6f8;break-inside:avoid}
+.rpt-cd.out{background:transparent;border-color:#eef1f4;color:#b9c3cc}
+.rpt-cd.ok{background:#e6f4ee}.rpt-cd.watch{background:#fdf1dc}.rpt-cd.bad{background:#fbe3e1}
+.rpt-cd.inf{border:2px solid var(--r-inf)}
+.rpt-cd .top{display:flex;justify-content:space-between;align-items:baseline;gap:2px;font-size:.68rem;line-height:1.2}
+.rpt-cd .d{font-weight:600;color:var(--r-muted);white-space:nowrap}
+.rpt-cd .ct{font-weight:700;color:var(--r-ink)}
+.rpt-cd .pn{font-weight:800;white-space:nowrap}
+.rpt-cd .bx{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+.rpt-cd .bx i{display:inline-grid;place-items:center;width:13px;height:14px;border-radius:3px;font-size:9px;font-weight:800;font-style:normal}
+.rpt-cd .cn{font-size:1.15rem;font-weight:800;text-align:center;margin-top:2px}
+.rpt-cd .ic{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+.rpt-cd .ic b{font-size:9px;line-height:12px;padding:0 3px;border-radius:3px;color:#fff}
+.rpt-cd .il{font-size:8.5px;font-weight:800;color:var(--r-inf);margin-top:2px}
+.rpt-tod{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:.78rem}
+.rpt-tod .tr{background:#eef1f4;border-radius:3px;height:11px}
+.rpt-tod .tr span{display:block;height:100%;border-radius:3px;background:#4f86c6}
 .rpt-flags{list-style:none;margin:0;padding:0}
 .rpt-flags li{padding:5px 0 5px 22px;position:relative}
 .rpt-flags li::before{content:"!";position:absolute;left:0;top:5px;width:15px;height:15px;border-radius:50%;background:var(--r-worse);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
@@ -55,8 +75,8 @@
 .rpt-lines div{border-bottom:1px solid var(--r-rule);height:26px}
 .rpt-foot{font-size:.75rem;color:var(--r-muted)}
 .rpt details summary{cursor:pointer;color:var(--r-blue);font-weight:600;font-size:.85rem}
-@media (max-width:520px){.rpt{padding:14px}.rpt th,.rpt td{padding:5px 3px}.rpt-cons{grid-template-columns:84px 1fr}}
-@media print{.rpt{border:0;padding:0;max-width:none;font-size:12px}.rpt section{break-inside:avoid}.rpt details{display:block}.rpt details>*{display:block}}
+@media (max-width:520px){.rpt-cd{min-height:54px;padding:3px}.rpt-cd .top{flex-direction:column;align-items:flex-start;gap:0}.rpt-cd .d{white-space:normal}.rpt-cd .pn{font-size:.6rem}.rpt-cd .bx i{width:11px;height:12px;font-size:8px}.rpt-cd .pn{font-size:.6rem}.rpt{padding:14px}.rpt th,.rpt td{padding:5px 3px}.rpt-cons{grid-template-columns:84px 1fr}}
+@media print{.rpt{border:0;padding:0;max-width:none;font-size:11.5px}.rpt section{break-inside:avoid;margin-top:10px;padding-top:8px}.rpt .rpt-p2{break-before:page}.rpt section.rpt-daily{break-inside:auto}.rpt-cal{gap:3px}.rpt-cd{min-height:0;padding:3px 4px}.rpt-cd .bx{margin-top:3px}.rpt-cd .ic{margin-top:3px}.rpt-tiles{margin-top:10px;gap:6px}.rpt-tile{padding:5px 8px}.rpt-tile .v{font-size:1.3rem}.rpt-legend{font-size:.7rem;margin-top:3px}.rpt h2{margin-bottom:5px}.rpt-flags li{padding:3px 0 3px 22px}.rpt-lines div{height:20px}.rpt details{display:block}.rpt details>*{display:block}}
 `;
 
   // ---------- Small helpers (no access to app state) ----------
@@ -73,7 +93,6 @@
   // some, but fewer than one a day) and 0–10 / 0–5 scales round to the nearest point.
   const rnd = n => Math.round(num(n));
   const rate = n => (num(n) > 0 && rnd(n) === 0 ? '<1' : String(rnd(n)));
-  const rateWords = n => (rate(n) === '<1' ? 'less than 1' : rate(n));
   const perDayPhrase = n => (rate(n) === '<1' ? 'less than 1 a day' : `about ${rnd(n)} a day`);
   // Parts of the day for the time-of-day section (same order as the model's c.tod).
   const TOD = [['Morning', '6 am–12 pm'], ['Afternoon', '12–6 pm'], ['Evening', '6 pm–12 am'], ['Night', '12–6 am']];
@@ -101,105 +120,42 @@
 
   // ---------- Rendering ----------
 
-  // Symptom rows under the daily bars, one mark per day (the model's daily
-  // arrays: [BMs, liquid, blood, urgent, night, max pain, mucus, cramps,
-  // Bristol types in the order they happened (0 = gas only)]).
   const TYPE_FILL = ['#d5dbe0', '#b5652b', '#d08a52', '#7fae8c', '#5f9a70', '#a7bfd8', '#4f86c6', '#1f5fa8'];
   const TYPE_INK = ['#4a5560', '#fff', '#fff', '#fff', '#fff', '#14202b', '#fff', '#fff'];
   const typeIndex = t => (Number.isInteger(t) && t >= 0 && t <= 7 ? t : 0);
 
-  const TRACKS = [
-    { label: 'Urgency', i: 3, color: 'var(--r-urg)', kind: 'count' },
-    { label: 'Pain', i: 5, color: 'var(--r-pain)', kind: 'pain' },
-    { label: 'Blood', i: 2, color: 'var(--r-blood)', kind: 'yes' },
-    { label: 'Mucus', i: 6, color: 'var(--r-mucus)', kind: 'count' },
-    { label: 'Cramping', i: 7, color: 'var(--r-cramp)', kind: 'count' }
-  ];
-
-  // Daily bars split into liquid (6–7) and other stools, with a row per
-  // symptom underneath, for this period only. Every day is labelled with its
-  // date (on long periods, every Monday), the month is written under the 1st,
-  // and faint lines separate the weeks. Infusions run through everything.
-  function dailyChart(m) {
-    const all = arr(m.daily);
-    if (!all.length) return '';
-    const start = m.from;
+  // Every day of the period as a calendar (weeks start on Monday). Each day
+  // shows its date and count, the worst pain, one block per bowel movement
+  // numbered with its Bristol type (just the count on periods over a month),
+  // B/U/M/C for blood, urgency, mucus and cramping, and a tint for how the
+  // day went (same rule as the app's Today screen). Infusion days are outlined.
+  // The model's daily arrays: [BMs, liquid, blood, urgent, night, max pain,
+  // mucus, cramps, Bristol types in the order they happened (0 = gas only)].
+  function calendar(m) {
+    const days = arr(m.daily);
+    if (!days.length) return '';
     const infDays = new Set(arr(m.infDays).filter(isKey));
-    const ROW = 17;
-    const W = 560, barsH = 132, mg = { top: 18, right: 8, left: 62 };
-    const tracksTop = mg.top + barsH + 8;
-    const tracksEnd = tracksTop + TRACKS.length * ROW;
-    const H = tracksEnd + 34;
-    const iw = W - mg.left - mg.right, ih = barsH;
-    const ticks = niceTicks(Math.max(2, ...all.map(d => num(arr(d)[0]))));
-    const max = ticks[ticks.length - 1];
-    const step = iw / all.length, bw = Math.max(1.5, step - Math.min(3, step * 0.22));
-    const y = v => mg.top + ih - (v / max) * ih;
-    const maxR = Math.max(1.6, Math.min(5.5, step / 2 - 0.5));
-    const everyDay = step >= 11;
-    const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each day of the period: bowel movements, liquid and other, with urgency, pain, blood, mucus and cramping">`;
-    ticks.forEach(t => {
-      s += `<line x1="${mg.left}" x2="${W - mg.right}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? '#eef1f4' : '#c9d1d8'}"/>`;
-      s += `<text x="${mg.left - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
-    });
-    s += `<text x="${mg.left - 6}" y="${mg.top - 6}" text-anchor="end" class="ax">BMs</text>`;
-    TRACKS.forEach((t, r) => {
-      const cy = tracksTop + r * ROW + ROW / 2;
-      s += `<rect x="${mg.left}" y="${cy - ROW / 2 + 1}" width="${iw}" height="${ROW - 2}" fill="${r % 2 ? '#fff' : '#f6f8fa'}"/>`;
-      s += `<text x="${mg.left - 6}" y="${cy + 4}" text-anchor="end">${t.label}</text>`;
-    });
-    all.forEach((d, i) => {
-      const day = addDays(start, i);
-      const date = dateFromKey(day);
+    const first = dateFromKey(m.from);
+    const lead = (first.getDay() + 6) % 7;
+    const blocks = days.length <= 31;
+    const cells = [];
+    for (let k = lead; k > 0; k--) cells.push(`<div class="rpt-cd out"><div class="top"><span class="d">${dateFromKey(addDays(m.from, -k)).getDate()}</span></div></div>`);
+    days.forEach((d, i) => {
       const v = arr(d);
-      const n = num(v[0]), loose = Math.min(n, num(v[1])), other = n - loose;
-      const xl = mg.left + i * step;
-      const typeList = arr(v[8]).map(typeIndex).map(t => (t ? t : 'gas')).join(', ');
-      const x0 = xl + (step - bw) / 2, cx = x0 + bw / 2;
-      // A faint line before each Monday splits the weeks.
-      if (i > 0 && date.getDay() === 1) s += `<line x1="${xl}" x2="${xl}" y1="${mg.top}" y2="${tracksEnd + 14}" stroke="#cfd7de" stroke-width="1"/>`;
-      const tip = [`${WD[date.getDay()]} ${shortFmt(day)}`, `${plural(n, 'BM')}${typeList ? ` (types ${typeList})` : ''}`,
-        num(v[3]) ? `${num(v[3])} urgent` : '', num(v[5]) ? `worst pain ${num(v[5])}/10` : '', v[2] ? 'blood' : '',
-        num(v[6]) ? `mucus ×${num(v[6])}` : '', num(v[7]) ? `cramping ×${num(v[7])}` : ''].filter(Boolean).join(' · ');
-      s += `<g><title>${esc(tip)}</title>`;
-      // One block per bowel movement, first of the day at the bottom, with its Bristol type.
-      const types = arr(v[8]).slice(0, n);
-      const unit = y(0) - y(1);
-      const blocks = types.length === n ? types : Array.from({ length: n }, (_, k) => (k < other ? 4 : 6));
-      blocks.forEach((t, k) => {
-        const ti = typeIndex(t);
-        const top = y(k + 1);
-        s += `<rect x="${x0}" y="${(top + 0.5).toFixed(1)}" width="${bw}" height="${Math.max(1, unit - 1).toFixed(1)}" rx="1.5" fill="${TYPE_FILL[ti]}"/>`;
-        if (everyDay && unit >= 9) s += `<text x="${cx}" y="${(top + unit / 2 + 3.5).toFixed(1)}" text-anchor="middle" class="tv" style="fill:${TYPE_INK[ti]}">${ti ? ti : 'G'}</text>`;
-      });
-      if (n && everyDay) s += `<text x="${cx}" y="${y(n) - 3}" text-anchor="middle" class="bv">${n}</text>`;
-      TRACKS.forEach((t, r) => {
-        const cy = tracksTop + r * ROW + ROW / 2;
-        const val = num(v[t.i]);
-        if (!val) return;
-        if (t.kind === 'pain') {
-          // Shaded by the day's worst pain, with the number when there's room.
-          const a = Math.min(1, 0.18 + val / 8);
-          s += `<rect x="${x0}" y="${cy - ROW / 2 + 2}" width="${bw}" height="${ROW - 4}" rx="2" fill="${t.color}" fill-opacity="${a.toFixed(2)}"/>`;
-          if (everyDay) s += `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" class="${val >= 4 ? 'pv' : 'pv lo'}">${val}</text>`;
-        } else {
-          // Dot size grows with how many times that day.
-          const rr = t.kind === 'yes' ? maxR * 0.8 : Math.min(maxR, maxR * (0.55 + 0.2 * (val - 1)));
-          s += `<circle cx="${cx}" cy="${cy}" r="${rr.toFixed(2)}" fill="${t.color}"/>`;
-        }
-      });
-      s += '</g>';
-      // Date under each day (or each Monday on long periods); month under the 1st.
-      if (everyDay || date.getDay() === 1 || i === 0) {
-        s += `<text x="${cx}" y="${tracksEnd + 12}" text-anchor="middle" class="${date.getDay() === 0 || date.getDay() === 6 ? 'dn we' : 'dn'}">${date.getDate()}</text>`;
-      }
-      if (i === 0 || date.getDate() === 1) {
-        s += `<text x="${xl + 1}" y="${tracksEnd + 26}" class="mo">${esc(date.toLocaleDateString([], { month: 'short' }))}</text>`;
-      }
-      if (infDays.has(day)) s += `<line x1="${cx}" x2="${cx}" y1="${mg.top}" y2="${tracksEnd}" stroke="var(--r-inf)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${cx - 5},${mg.top - 9}h10l-5,7z" fill="var(--r-inf)"/>`;
+      const k = addDays(m.from, i);
+      const date = dateFromKey(k);
+      const n = num(v[0]), loose = num(v[1]), blood = !!v[2], urg = num(v[3]), pain = num(v[5]), muc = num(v[6]), cr = num(v[7]);
+      const tint = blood ? 'bad' : n >= 6 || loose || urg || pain >= 7 ? 'watch' : n ? 'ok' : '';
+      const label = i === 0 || date.getDate() === 1 ? shortFmt(k) : String(date.getDate());
+      const pc = pain >= 7 ? 'var(--r-worse)' : pain >= 4 ? '#b56a00' : 'var(--r-muted)';
+      const types = arr(v[8]).map(typeIndex);
+      cells.push(`<div class="rpt-cd ${tint}${infDays.has(k) ? ' inf' : ''}">
+        <div class="top"><span class="d">${esc(label)}<span class="ct"> · ${n}</span></span>${pain ? `<span class="pn" style="color:${pc}">pain ${pain}</span>` : ''}</div>
+        ${blocks ? `<div class="bx">${types.map(t => `<i style="background:${TYPE_FILL[t]};color:${TYPE_INK[t]}">${t || 'G'}</i>`).join('')}</div>` : ''}
+        <div class="ic">${blood ? '<b style="background:var(--r-blood)">B</b>' : ''}${urg ? `<b style="background:var(--r-urg)">U${urg > 1 ? urg : ''}</b>` : ''}${muc ? `<b style="background:var(--r-mucus)">M${muc > 1 ? muc : ''}</b>` : ''}${cr ? `<b style="background:var(--r-cramp)">C${cr > 1 ? cr : ''}</b>` : ''}</div>
+        ${infDays.has(k) ? '<div class="il">Infusion</div>' : ''}</div>`);
     });
-    return s + '</svg>';
+    return `<div class="rpt-cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div class="wd">${w}</div>`).join('')}${cells.join('')}</div>`;
   }
 
   function consRow(label, st) {
@@ -216,35 +172,28 @@
     const p = hasPrev ? m.p : {};
     const D = num(m.days), PD = num(m.prevDays), range = num(m.range) || D;
     const to = addDays(m.from, D - 1);
-    const trend = (a, b, fmt = rateWords) => !hasPrev ? '' : fmt(a) === fmt(b) ? ', about the same as before' : `, ${rnd(a) > rnd(b) || (rnd(a) === rnd(b) && num(a) > num(b)) ? 'up' : 'down'} from ${fmt(b)}`;
-    const looseN = arr(m.daily).reduce((s, d) => s + num(arr(d)[1]), 0);
     const prevLabel = PD < range ? `previous ${PD} logged days` : `previous ${PD} days`;
 
-    const glance = [
-      `<b>${rate(c.perDay) === '<1' ? 'Less than 1 bowel movement' : `About ${plural(rnd(c.perDay), 'bowel movement')}`} a day</b> (${num(c.n)} in ${D} days)${trend(c.perDay, p.perDay)}.`,
-      `<b>${looseN} ${looseN === 1 ? 'was' : 'were'} liquid or very soft</b> (Bristol 6–7, ${Math.round(100 * num(c.looseShare))}%), ${perDayPhrase(c.loosePerDay)}${trend(c.loosePerDay, p.loosePerDay)}.`,
-      `Urgency with <b>${num(c.urgent)} of ${num(c.n)}</b> bowel movements${num(c.accidents) ? `, <b>${plural(num(c.accidents), 'accident')}</b>` : ''}${num(c.night) ? `; <b>${plural(num(c.night), 'bowel movement')} at night</b> (midnight–6 am) on ${plural(num(c.nightDays), 'night')}` : '; none at night'}.`,
-      `Abdominal pain averaged <b>${rnd(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain, v => String(rnd(v)))}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`,
-      num(c.bloodDays) ? `<b>Blood on ${num(c.bloodDays)} of ${D} days</b> (${plural(num(c.bloodTimes), 'time')})${isKey(m.lastBlood) ? `, most recently ${esc(dateFmt(m.lastBlood))}` : ''}${hasPrev ? ` (previous period: ${plural(num(p.bloodDays), 'day')})` : ''}.` : 'No blood recorded.',
-      num(c.mucus) ? `<b>Mucus with ${plural(num(c.mucus), 'bowel movement')}</b>${hasPrev ? ` (previous period: ${num(p.mucus)})` : ''}.` : 'No mucus recorded.'
-    ];
+    // The scorecard: what the doctor asked for, each against the previous period.
+    const change = (a, b, fmt) => !hasPrev ? '' : fmt(a) === fmt(b) ? '<span class="chg same">same as before</span>'
+      : `<span class="chg ${num(a) > num(b) ? 'worse' : 'better'}">${num(a) > num(b) ? '↑' : '↓'} from ${esc(fmt(b))}</span>`;
+    const count = v => String(num(v));
+    const tile = (k, v, unit, sub, cls = '') => `<div class="rpt-tile ${cls}"><div class="k">${k}</div><div class="v">${v}<small>${unit}</small></div><div class="c">${sub}</div></div>`;
     const infM = m.inf && typeof m.inf === 'object' ? m.inf : null;
-    if (infM && isKey(infM.last)) {
-      const ago = isKey(m.gen) ? Math.round((dateFromKey(m.gen) - dateFromKey(infM.last)) / 86400000) : null;
-      glance.push(`Last infusion: <b>${esc(str(infM.name, 80))} on ${esc(dateFmt(infM.last))}</b>${ago != null && ago >= 0 ? ` (${ago === 0 ? 'today' : plural(ago, 'day') + ' ago'})` : ''}${isKey(infM.due) ? `; next due ${esc(dateFmt(infM.due))}` : ''}.`);
-    }
+    const tiles = [
+      tile('Bowel movements', esc(rate(c.perDay)), ' a day', change(c.perDay, p.perDay, rate)),
+      tile('Urgent', num(c.urgent), ` of ${num(c.n)}`, [change(c.urgent, p.urgent, count), num(c.accidents) ? plural(num(c.accidents), 'accident') : ''].filter(Boolean).join(' · ')),
+      tile('Pain, average', rnd(c.avgPain), '/10', num(c.severeDays) ? `7+ on ${plural(num(c.severeDays), 'day')}` : change(c.avgPain, p.avgPain, v => String(rnd(v)))),
+      tile('Days with blood', num(c.bloodDays), ` of ${D}`, change(c.bloodDays, p.bloodDays, count), num(c.bloodDays) ? 'alert' : ''),
+      tile('Mucus', num(c.mucus), ' times', change(c.mucus, p.mucus, count)),
+      infM && isKey(infM.last)
+        ? tile('Last infusion', esc(shortFmt(infM.last)), '', `${esc(str(infM.name, 40))}${isKey(infM.due) ? ` · next ${esc(shortFmt(infM.due))}` : ''}`, 'inf')
+        : tile('Last infusion', '–', '', 'none logged')
+    ];
     const tod = arr(c.tod).map(num);
-    const todN = tod.reduce((a, b) => a + b, 0);
-    if (todN) {
-      const top = tod.indexOf(Math.max(...tod));
-      glance.push(`Most bowel movements were in the <b>${TOD[top][0].toLowerCase()}</b> (${TOD[top][1]}): ${Math.round(100 * tod[top] / todN)}%.`);
-    }
-    if (num(c.cramps)) {
-      glance.push(`<b>Cramping on ${num(c.crampDays)} of ${D} days</b> (${plural(num(c.cramps), 'episode')}), average severity ${rnd(c.crampAvg)}/10${hasPrev ? ` (previous period: ${plural(num(p.cramps), 'episode')})` : ''}.`);
-    }
-    if (num(c.gas)) {
-      glance.push(`${plural(num(c.gas), 'trip')} produced only gas, no stool.`);
-    }
+    const todN = tod.reduce((x, y) => x + y, 0);
+    const ptod = arr(p.tod).map(num), ptodN = ptod.reduce((x, y) => x + y, 0);
+    const todMax = Math.max(1, ...tod);
 
     const flags = [];
     if (num(c.bloodTimes)) {
@@ -267,7 +216,6 @@
     const checks = m.checks && typeof m.checks === 'object' && num(m.checks.n) ? m.checks : null;
     const notes = str(m.notes, 4000).trim();
     const name = str(m.name, 120).trim();
-    const showInfLegend = arr(m.infDays).length > 0;
 
     return `
       <article class="rpt">
@@ -281,42 +229,32 @@
           </div>
         </div>
 
-        <div class="rpt-glance">
-          <h2>At a glance</h2>
-          <ul>${glance.map(g => `<li>${g}</li>`).join('')}</ul>
-        </div>
+        <div class="rpt-tiles">${tiles.join('')}</div>
 
         <section>
-          <h2>Day by day</h2>
-          <div class="fig">${dailyChart(m)}</div>
-          <div class="rpt-legend"><span>Bristol type:</span>${[1, 2, 3, 4, 5, 6, 7].map(t => `<span><i style="background:${TYPE_FILL[t]}"></i>${t}</span>`).join('')}<span><i style="background:${TYPE_FILL[0]}"></i>G = gas only</span>${showInfLegend ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
-          <p class="rpt-foot" style="margin-top:4px">Bars: one block per bowel movement, first of the day at the bottom, numbered with its Bristol type (1–2 hard, 3–4 typical, 5–7 loose); the day's total is on top. Rows below: a dot means it happened that day, bigger for more times; pain shows the day's worst score. Dates run along the bottom; lines mark the start of each week (Monday).</p>
+          <h2>Every day of the period</h2>
+          ${calendar(m)}
+          <div class="rpt-legend">${D <= 31 ? `<span>Blocks: each bowel movement in order, with its Bristol type</span>${[1, 2, 3, 4, 5, 6, 7].map(t => `<span><i style="background:${TYPE_FILL[t]}"></i>${t}</span>`).join('')}<span><i style="background:${TYPE_FILL[0]}"></i>G gas only</span>` : '<span>Number after the date = bowel movements that day</span>'}</div>
+          <div class="rpt-legend"><span><i style="background:#e6f4ee"></i>Normal day</span><span><i style="background:#fdf1dc"></i>Loose, urgent, 6+ or pain 7+</span><span><i style="background:#fbe3e1"></i>Blood</span><span><b style="color:var(--r-blood)">B</b> blood</span><span><b style="color:var(--r-urg)">U</b> urgent</span><span><b style="color:var(--r-mucus)">M</b> mucus</span><span><b style="color:var(--r-cramp)">C</b> cramping</span>${arr(m.infDays).length ? '<span><i style="background:#fff;border:2px solid var(--r-inf)"></i>Infusion</span>' : ''}<span>pain = worst that day</span></div>
         </section>
-
-        ${todN ? `<section>
-          <h2>Time of day</h2>
-          <div class="rpt-scroll"><table>
-            <thead><tr><th>Part of the day</th><th class="n">Last ${D} days</th>${hasPrev ? `<th class="n">Previous ${PD < range ? PD + ' logged' : PD}</th>` : ''}</tr></thead>
-            <tbody>${TOD.map(([name, hours], i) => {
-              const pt = arr(p.tod).map(num), pn = pt.reduce((a, b) => a + b, 0);
-              const cell = (v, n) => `${v} <span class="rpt-foot">(${n ? Math.round(100 * v / n) : 0}%)</span>`;
-              return `<tr><td>${name} <span class="rpt-foot">${hours}</span></td><td class="n"><b>${cell(tod[i], todN)}</b></td>${hasPrev ? `<td class="n">${cell(pt[i] || 0, pn)}</td>` : ''}</tr>`;
-            }).join('')}</tbody>
-          </table></div>
-        </section>` : ''}
 
         <section class="rpt-two">
           <div>
-            <h2>Stool consistency (Bristol)</h2>
-            <div class="rpt-cons">${consRow(`Last ${D} days`, c)}${hasPrev ? consRow(`Previous ${PD}`, p) : ''}</div>
+            <h2>Stool type (Bristol)</h2>
+            <div class="rpt-cons">${consRow('This period', c)}${hasPrev ? consRow('Previous', p) : ''}</div>
             <div class="rpt-legend"><span><i style="background:#c56a2d"></i>Hard 1–2</span><span><i style="background:#7fa889"></i>Typical 3–4</span><span><i style="background:#9fb6cf"></i>Soft 5</span><span><i style="background:#1f5fa8"></i>Liquid 6–7</span>${num(c.gas) || num(p.gas) ? '<span><i style="background:#d5dbe0"></i>Gas only</span>' : ''}</div>
+            ${todN ? `<h2 style="margin-top:14px">Time of day</h2>
+            <div class="rpt-tod">${TOD.map(([nm, hrs], i) => `<span>${nm} <span class="rpt-foot">${hrs}</span></span><span class="tr"><span style="width:${(100 * tod[i] / todMax).toFixed(0)}%${i === 3 ? ';background:var(--r-inf)' : ''}"></span></span><span><b>${Math.round(100 * tod[i] / todN)}%</b>${hasPrev && ptodN ? ` <span class="rpt-foot">(was ${Math.round(100 * (ptod[i] || 0) / ptodN)}%)</span>` : ''}</span>`).join('')}</div>` : ''}
           </div>
           <div>
             <h2>Red flags this period</h2>
             <ul class="rpt-flags">${flags.length ? flags.map(f => `<li>${esc(f)}</li>`).join('') : '<li class="ok">None of the tracked red flags recorded</li>'}</ul>
+            <h2 style="margin-top:14px">Questions &amp; notes</h2>
+            ${notes ? `<p class="rpt-notes">${esc(notes)}</p>` : '<div class="rpt-lines"><div></div><div></div><div></div></div>'}
           </div>
         </section>
 
+        <div class="rpt-p2">
         ${inf ? `<section>
           <h2>Infusions</h2>
           <p><b>${esc(str(inf.name, 80))}</b>${str(inf.dose, 80) ? ` · ${esc(str(inf.dose, 80))}` : ''}${isKey(inf.last) ? ` · last on ${esc(dateFmt(inf.last))}` : ''}${isKey(inf.due) ? ` · next due ${esc(dateFmt(inf.due))}${num(inf.daysTo) < 0 ? ` (<b>overdue by ${plural(-num(inf.daysTo), 'day')}</b>)` : ''}` : ''}</p>
@@ -346,13 +284,8 @@
           </div>` : ''}
         </section>` : ''}
 
-        <section>
-          <h2>Questions &amp; notes for the appointment</h2>
-          ${notes ? `<p class="rpt-notes">${esc(notes)}</p>` : '<div class="rpt-lines"><div></div><div></div><div></div></div>'}
-          <p class="rpt-foot" style="margin-top:8px">Not tracked in this app: other medications, weight, fever, extra-intestinal symptoms.</p>
-        </section>
 
-        <section>
+        <section class="rpt-daily">
           <details${opts.openDetails ? ' open' : ''}>
             <summary>Day-by-day detail</summary>
             <div class="rpt-scroll"><table style="margin-top:8px">
@@ -363,7 +296,8 @@
           </details>
         </section>
 
-        <p class="rpt-foot" style="margin-top:16px">Self-reported by the patient; generated ${esc(dateFmt(m.gen))}. Not a diagnosis.</p>
+        </div>
+        <p class="rpt-foot" style="margin-top:16px">Self-reported by the patient; generated ${esc(dateFmt(m.gen))}. Not a diagnosis. Not tracked in this app: other medications, weight, fever, extra-intestinal symptoms.</p>
       </article>`;
   }
 

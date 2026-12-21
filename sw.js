@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
 // Bump CACHE when shipping changes so clients pick up the new files.
-const CACHE = 'gutlog-v17';
+const CACHE = 'gutlog-v18';
 const ASSETS = [
   './',
   'index.html',
