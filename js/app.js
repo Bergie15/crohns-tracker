@@ -9,10 +9,10 @@
  *
  *   'bm'    { bristol (1-7, or 0 = gas only, no stool), pain (0-10), urgency (0-3), abnormalities: string[],
  *             color: string|null, notes }
- *   'meal'  { mealType, items: string[] (lowercase), tags: string[], portion, notes }
- *   'drink' { drink (DRINKS id), oz: number, notes }
- *   'day'   { date: 'YYYY-MM-DD', stress (1-5)|null, sleepHours|null,
- *             sleepQuality (1-5)|null, notes }  — one per day, id 'day-YYYY-MM-DD'
+ *   'day'   { date: 'YYYY-MM-DD', stress (1-5)|null, notes }  — one per day,
+ *             id 'day-YYYY-MM-DD' (shown as "Stress")
+ * Older backups may also hold 'meal' and 'drink' entries and sleep fields on
+ * 'day'; they're kept and exported but no longer shown.
  *   'infusion' { med (INFUSION_MEDS id), medName (for 'other'), dose, location,
  *             nextDue: 'YYYY-MM-DD'|null, notes }
  *   'cramp' { severity (0-10)|null, duration (minutes)|null, location|null, notes }
@@ -100,14 +100,6 @@
   ];
   const MEAL_BY_ID = Object.fromEntries(MEAL_TYPES.map(m => [m.id, m]));
 
-  const PORTIONS = [
-    { id: 'small', label: 'Small' },
-    { id: 'normal', label: 'Normal' },
-    { id: 'large', label: 'Large' }
-  ];
-
-  // Tags with keywords used to auto-tag typed foods. Keywords match whole
-  // words (with an optional plural "s"/"es"), so "tea" won't match "steak".
   const FOOD_TAGS = [
     { id: 'dairy', label: 'Dairy', kw: ['milk', 'cheese', 'yogurt', 'yoghurt', 'ice cream', 'cream', 'butter', 'latte', 'cappuccino', 'pizza', 'mac and cheese', 'queso', 'alfredo', 'milkshake', 'custard', 'pudding', 'whey', 'cheesecake', 'quesadilla', 'nachos', 'lasagna', 'cheeseburger', 'frappuccino', 'kefir'] },
     { id: 'gluten', label: 'Gluten / wheat', kw: ['bread', 'toast', 'pasta', 'spaghetti', 'noodle', 'pizza', 'bagel', 'sandwich', 'burger', 'cheeseburger', 'bun', 'wrap', 'cracker', 'cereal', 'cookie', 'cake', 'muffin', 'pancake', 'waffle', 'donut', 'doughnut', 'pretzel', 'croissant', 'beer', 'wheat', 'barley', 'rye', 'couscous', 'biscuit', 'pie', 'ramen', 'sub', 'pastry', 'breaded', 'lasagna', 'mac and cheese', 'dumpling', 'flour tortilla', 'brownie', 'quesadilla'] },
@@ -123,11 +115,6 @@
     { id: 'alcohol', label: 'Alcohol', kw: ['beer', 'wine', 'vodka', 'whiskey', 'whisky', 'rum', 'tequila', 'gin', 'cocktail', 'margarita', 'hard seltzer', 'cider', 'sake', 'champagne', 'mimosa', 'alcohol', 'bourbon', 'ipa', 'lager', 'seltzer'] }
   ];
   const TAG_BY_ID = Object.fromEntries(FOOD_TAGS.map(t => [t.id, t]));
-  const TAG_MATCHERS = FOOD_TAGS.map(t => ({
-    id: t.id,
-    re: new RegExp('(^|[^a-z])(' + t.kw.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(s|es)?([^a-z]|$)')
-  }));
-
   const DRINKS = [
     { id: 'water', label: 'Water', tags: [] },
     { id: 'coffee', label: 'Coffee', tags: ['caffeine'] },
@@ -143,10 +130,8 @@
     { id: 'other', label: 'Other', tags: [] }
   ];
   const DRINK_BY_ID = Object.fromEntries(DRINKS.map(d => [d.id, d]));
-  const OZ_PRESETS = [8, 12, 16, 20, 32];
 
   const STRESS = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
-  const SLEEP_Q = ['Terrible', 'Poor', 'OK', 'Good', 'Great'];
 
   const CRAMP_DURATIONS = [
     { id: 5, label: 'A few min' },
@@ -278,11 +263,6 @@
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
 
-  function getWindow() {
-    const s = store.settings || DEFAULT_WINDOW;
-    return { start: s.windowStart, end: s.windowEnd };
-  }
-
   // ---------- Helpers ----------
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -324,9 +304,6 @@
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-  function normFood(s) {
-    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  }
 
   let toastTimer;
   // A short tap of the phone's vibration motor when something is saved.
@@ -346,39 +323,16 @@
     return (e.abnormalities || []).some(a => ABN_BY_ID[a] && ABN_BY_ID[a].blood);
   }
 
-  // What counts as a "problem" bowel movement for trigger analysis.
-  const PROBLEMS = [
-    { id: 'loose', label: 'Loose (6–7)', test: e => e.bristol >= 6 },
-    { id: 'pain', label: 'Pain 4+', test: e => (e.pain || 0) >= 4 },
-    { id: 'bloodMucus', label: 'Blood / mucus', test: e => hasBlood(e) || (e.abnormalities || []).includes('mucus') },
-    { id: 'urgency', label: 'Urgent / accident', test: e => (e.urgency || 0) >= 2 }
-  ];
-  const isProblem = e => PROBLEMS.some(p => p.test(e));
-
-  // Foods & drinks (not water) eaten within the reaction window before `ts`.
-  function intakeBefore(ts) {
-    const { start, end } = getWindow();
-    const t = new Date(ts).getTime();
-    return store.entries
-      .filter(e => (e.type === 'meal' || (e.type === 'drink' && e.drink !== 'water')))
-      .filter(e => { const dt = t - new Date(e.ts).getTime(); return dt >= start * HOUR && dt <= end * HOUR; })
-      .sort(byNewest);
-  }
-  function intakeNames(e) {
-    return e.type === 'meal' ? (e.items || []) : [(DRINK_BY_ID[e.drink] || DRINK_BY_ID.other).label.toLowerCase()];
-  }
-
   // ---------- Navigation ----------
 
   let currentView = 'today';
   let lastMain = 'today';      // the tab to go back to from Settings
   let calView = 'month';       // Calendar tab: month grid or list (the old History)
-  let insMode = 'overview';    // Insights tab: overview or food triggers
-  const MAIN_VIEWS = ['today', 'calendar', 'insights'];
+  const MAIN_VIEWS = ['today', 'calendar', 'insights', 'foods'];
   function showView(name) {
     // History and Triggers now live inside Calendar and Insights.
     if (name === 'history') { calView = 'list'; name = 'calendar'; }
-    if (name === 'triggers') { insMode = 'triggers'; name = 'insights'; }
+    if (name === 'triggers') name = 'foods';
     currentView = name;
     if (MAIN_VIEWS.includes(name)) lastMain = name;
     document.body.dataset.view = name;
@@ -393,9 +347,9 @@
     if (name === 'today') renderToday();
     if (name === 'report') renderReport();
     if (name === 'calendar') renderCalendar();
+    if (name === 'foods') renderFoods();
     if (name === 'insights') renderInsights();
     if (name === 'settings') { renderSettings(); renderSampleCard(); drawInfSchedule(); }
-    if (name === 'log') refreshLogExtras();
     window.scrollTo(0, 0);
   }
 
@@ -403,8 +357,6 @@
 
   const forms = {
     bm: $('#bm-form'),
-    meal: $('#meal-form'),
-    drink: $('#drink-form'),
     day: $('#day-form'),
     infusion: $('#infusion-form'),
     cramp: $('#cramp-form'),
@@ -412,14 +364,12 @@
   };
   const TITLES = {
     bm: ['Log a bowel movement', 'Edit bowel movement'],
-    meal: ['Log food', 'Edit food'],
-    drink: ['Log a drink', 'Edit drink'],
-    day: ['Daily check-in', 'Edit check-in'],
+    day: ['Stress', 'Edit stress'],
     infusion: ['Log an infusion', 'Edit infusion'],
     cramp: ['Log cramping', 'Edit cramping'],
     event: ['Add an event', 'Edit event']
   };
-  const SAVE_LABELS = { bm: 'Save entry', meal: 'Save food', drink: 'Save drink', day: 'Save check-in', infusion: 'Save infusion', cramp: 'Save cramping', event: 'Save event' };
+  const SAVE_LABELS = { bm: 'Save entry', day: 'Save stress', infusion: 'Save infusion', cramp: 'Save cramping', event: 'Save event' };
   let logType = 'bm';
   const form = forms.bm;
   // Where to go after saving, deleting or cancelling a form opened from the calendar.
@@ -459,7 +409,7 @@
     f.reset();
     f.elements.id.value = '';
     setEditing(type, false);
-    ({ bm: resetBm, meal: resetMeal, drink: resetDrink, day: resetDay, infusion: resetInfusion, cramp: resetCramp, event: resetEvent })[type]();
+    ({ bm: resetBm, day: resetDay, infusion: resetInfusion, cramp: resetCramp, event: resetEvent })[type]();
   }
   const resetAllForms = () => Object.keys(forms).forEach(resetForm);
 
@@ -468,7 +418,7 @@
     if (!forms[type]) return;
     resetForm(type);
     forms[type].elements.id.value = entry.id;
-    ({ bm: fillBm, meal: fillMeal, drink: fillDrink, day: fillDay, infusion: fillInfusion, cramp: fillCramp, event: fillEvent })[type](entry);
+    ({ bm: fillBm, day: fillDay, infusion: fillInfusion, cramp: fillCramp, event: fillEvent })[type](entry);
     setEditing(type, true);
     setLogType(type);
   }
@@ -515,13 +465,6 @@
     leaveLog(f.dataset.type === 'event' ? 'calendar' : 'history');
   }
 
-  // Things on the log screen that depend on other entries.
-  function refreshLogExtras() {
-    updateBeforeFood();
-    updateTodayFluids();
-    refreshFoodSuggestions();
-  }
-
   // --- Bowel movement ---
 
   function buildBmForm() {
@@ -546,7 +489,6 @@
 
     $('#bristol-grid').addEventListener('change', updateBristolHint);
     $('#f-pain').addEventListener('input', updatePainOut);
-    $('#f-when').addEventListener('change', updateBeforeFood);
     form.addEventListener('submit', onSubmitBm);
   }
 
@@ -574,24 +516,10 @@
     hint.textContent = `Type ${b.n} — ${b.name}. Usually considered: ${b.group.toLowerCase()}.`;
   }
 
-  // Shows what was eaten/drunk in the reaction window before this BM.
-  function updateBeforeFood() {
-    const box = $('#bm-before-food');
-    const when = $('#f-when').value ? new Date($('#f-when').value) : new Date();
-    if (isNaN(when) || !store.entries.some(e => e.type === 'meal' || e.type === 'drink')) { box.classList.add('hidden'); return; }
-    const { start, end } = getWindow();
-    const intake = intakeBefore(when);
-    box.classList.remove('hidden');
-    box.innerHTML = `<h3>Eaten ${start}–${end} h before this</h3>` + (intake.length
-      ? `<ul class="intake-list">${intake.map(e => `<li><span>${esc(fmtShortDate(new Date(e.ts)))} ${esc(fmtTime(new Date(e.ts)))}</span> ${esc(intakeNames(e).join(', '))}</li>`).join('')}</ul>`
-      : '<p>Nothing logged in that window.</p>');
-  }
-
   function resetBm() {
     $('#f-when').value = toLocalInput(new Date());
     updatePainOut();
     updateBristolHint();
-    updateBeforeFood();
   }
 
   function fillBm(entry) {
@@ -607,7 +535,6 @@
     $('#f-notes').value = entry.notes || '';
     updatePainOut();
     updateBristolHint();
-    updateBeforeFood();
   }
 
   function onSubmitBm(ev) {
@@ -632,237 +559,16 @@
     }, 'Bowel movement saved');
   }
 
-  // --- Food ---
-
-  let mealItems = [];
-  let tagOverrides = {}; // tag id -> true/false when the user taps a tag
-
-  function autoTagsFor(item) {
-    if (store.learnedTags[item]) return store.learnedTags[item];
-    return TAG_MATCHERS.filter(m => m.re.test(item)).map(m => m.id);
-  }
-  function autoTags() {
-    const set = new Set();
-    mealItems.forEach(i => autoTagsFor(i).forEach(t => set.add(t)));
-    return set;
-  }
-
-  function defaultMealType(d) {
-    const h = d.getHours() + d.getMinutes() / 60;
-    if (h >= 5 && h < 10.5) return 'breakfast';
-    if (h >= 11 && h < 14.5) return 'lunch';
-    if (h >= 17 && h < 21) return 'dinner';
-    return 'snack';
-  }
-
-  function foodFrequency() {
-    const counts = new Map();
-    entriesOf('meal').forEach(m => (m.items || []).forEach(i => counts.set(i, (counts.get(i) || 0) + 1)));
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-  }
-
-  function buildMealForm() {
-    const f = forms.meal;
-    $('#mealtype-group').innerHTML = radios('mealType', MEAL_TYPES, 'snack');
-    $('#portion-group').innerHTML = radios('portion', PORTIONS, 'normal');
-    $('#tag-group').innerHTML = FOOD_TAGS.map(t => `
-      <label><input type="checkbox" name="tag" value="${t.id}"><span>${esc(t.label)}</span></label>`).join('');
-
-    const input = $('#f-food-input');
-    const add = () => {
-      input.value.split(',').map(normFood).filter(Boolean).forEach(addMealItem);
-      input.value = '';
-      renderMealItems();
-    };
-    $('#btn-add-food').addEventListener('click', () => { add(); input.focus(); });
-    input.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter') { ev.preventDefault(); add(); }
-    });
-    // Picking from the suggestion list adds it straight away.
-    input.addEventListener('input', ev => {
-      if (ev.inputType === 'insertReplacementText' || (ev.inputType == null && input.value)) {
-        const v = normFood(input.value);
-        if ($$('#food-suggest option').some(o => o.value === v)) add();
-      }
-    });
-
-    $('#food-items').addEventListener('click', ev => {
-      const b = ev.target.closest('[data-remove]');
-      if (!b) return;
-      mealItems = mealItems.filter(i => i !== b.dataset.remove);
-      renderMealItems();
-    });
-    $('#food-frequent').addEventListener('click', ev => {
-      const b = ev.target.closest('[data-add]');
-      if (!b) return;
-      addMealItem(b.dataset.add);
-      renderMealItems();
-    });
-    $('#tag-group').addEventListener('change', ev => {
-      tagOverrides[ev.target.value] = ev.target.checked;
-    });
-    $('#f-meal-when').addEventListener('change', () => {
-      if (!f.elements.id.value) {
-        const d = new Date($('#f-meal-when').value);
-        if (!isNaN(d)) setRadio(f, 'mealType', defaultMealType(d));
-      }
-    });
-    f.addEventListener('submit', onSubmitMeal);
-  }
-
-  function addMealItem(item) {
-    if (item && !mealItems.includes(item)) mealItems.push(item);
-  }
-
-  function renderMealItems() {
-    $('#food-items').innerHTML = mealItems.map(i => `
-      <button type="button" class="item-chip selected" data-remove="${esc(i)}" aria-label="Remove ${esc(i)}">${esc(i)}<span aria-hidden="true">×</span></button>`).join('');
-    const auto = autoTags();
-    $$('#tag-group input').forEach(cb => {
-      cb.checked = tagOverrides[cb.value] ?? auto.has(cb.value);
-    });
-    refreshFoodSuggestions();
-  }
-
-  function refreshFoodSuggestions() {
-    const freq = foodFrequency();
-    $('#food-suggest').innerHTML = freq.slice(0, 300).map(([i]) => `<option value="${esc(i)}">`).join('');
-    const top = freq.filter(([i]) => !mealItems.includes(i)).slice(0, 12);
-    $('#food-frequent-wrap').classList.toggle('hidden', !top.length);
-    $('#food-frequent').innerHTML = top.map(([i]) => `<button type="button" class="item-chip" data-add="${esc(i)}">+ ${esc(i)}</button>`).join('');
-  }
-
-  function resetMeal() {
-    const now = new Date();
-    $('#f-meal-when').value = toLocalInput(now);
-    setRadio(forms.meal, 'mealType', defaultMealType(now));
-    setRadio(forms.meal, 'portion', 'normal');
-    mealItems = [];
-    tagOverrides = {};
-    renderMealItems();
-  }
-
-  function fillMeal(entry) {
-    $('#f-meal-when').value = toLocalInput(new Date(entry.ts));
-    setRadio(forms.meal, 'mealType', entry.mealType || 'snack');
-    setRadio(forms.meal, 'portion', entry.portion || 'normal');
-    mealItems = (entry.items || []).slice();
-    // Keep the saved tags exactly as they were.
-    tagOverrides = Object.fromEntries(FOOD_TAGS.map(t => [t.id, (entry.tags || []).includes(t.id)]));
-    renderMealItems();
-    $('#f-meal-notes').value = entry.notes || '';
-  }
-
-  function onSubmitMeal(ev) {
-    ev.preventDefault();
-    const f = forms.meal;
-    const pending = normFood($('#f-food-input').value);
-    if (pending) { pending.split(',').map(normFood).filter(Boolean).forEach(addMealItem); $('#f-food-input').value = ''; renderMealItems(); }
-    if (!mealItems.length) {
-      toast('Add at least one food.');
-      $('#f-food-input').focus();
-      return;
-    }
-    const when = readWhen($('#f-meal-when'));
-    if (!when) return;
-    const tags = $$('#tag-group input:checked').map(i => i.value);
-    // Remember the tags chosen for a single food so it's tagged the same next time.
-    if (mealItems.length === 1) store.learnedTags[mealItems[0]] = tags;
-    saveEntry(f, {
-      type: 'meal',
-      ts: when.toISOString(),
-      mealType: checkedVal(f, 'mealType') || 'snack',
-      items: mealItems.slice(),
-      tags,
-      portion: checkedVal(f, 'portion') || 'normal',
-      notes: $('#f-meal-notes').value.trim()
-    }, 'Food saved');
-  }
-
-  // --- Drink ---
-
-  function lastDrink(kind) {
-    return entriesOf('drink').find(d => !kind || d.drink === kind);
-  }
-
-  function buildDrinkForm() {
-    const f = forms.drink;
-    $('#drink-group').innerHTML = radios('drink', DRINKS, 'water');
-    $('#oz-group').innerHTML = radios('ozPreset', OZ_PRESETS.map(o => ({ id: o, label: o + ' oz' })), 8);
-    $('#drink-group').addEventListener('change', ev => {
-      const prev = lastDrink(ev.target.value);
-      if (prev && prev.oz) setOz(prev.oz);
-    });
-    $('#oz-group').addEventListener('change', ev => { $('#f-drink-oz').value = ev.target.value; });
-    $('#f-drink-oz').addEventListener('input', () => setRadio(f, 'ozPreset', Number($('#f-drink-oz').value)));
-    f.addEventListener('submit', onSubmitDrink);
-  }
-
-  function setOz(oz) {
-    $('#f-drink-oz').value = oz;
-    setRadio(forms.drink, 'ozPreset', oz);
-  }
-
-  function updateTodayFluids() {
-    const todayKey = dayKey(new Date());
-    const today = entriesOf('drink').filter(d => dayKey(new Date(d.ts)) === todayKey);
-    const total = today.reduce((s, d) => s + (d.oz || 0), 0);
-    const water = today.filter(d => d.drink === 'water').reduce((s, d) => s + (d.oz || 0), 0);
-    $('#today-fluids').innerHTML = today.length
-      ? `Today so far: <b>${round1(total)} oz</b> total · ${round1(water)} oz water`
-      : 'No drinks logged today yet.';
-  }
-
-  function resetDrink() {
-    $('#f-drink-when').value = toLocalInput(new Date());
-    const prev = lastDrink();
-    setRadio(forms.drink, 'drink', prev ? prev.drink : 'water');
-    setOz(prev && prev.oz ? prev.oz : 8);
-    updateTodayFluids();
-  }
-
-  function fillDrink(entry) {
-    $('#f-drink-when').value = toLocalInput(new Date(entry.ts));
-    setRadio(forms.drink, 'drink', entry.drink);
-    setOz(entry.oz || 0);
-    $('#f-drink-notes').value = entry.notes || '';
-  }
-
-  function onSubmitDrink(ev) {
-    ev.preventDefault();
-    const f = forms.drink;
-    const drink = checkedVal(f, 'drink');
-    if (!drink) { toast('Pick a drink.'); return; }
-    const oz = Number($('#f-drink-oz').value);
-    if (!(oz > 0)) { toast('Enter an amount in oz.'); $('#f-drink-oz').focus(); return; }
-    const when = readWhen($('#f-drink-when'));
-    if (!when) return;
-    saveEntry(f, {
-      type: 'drink',
-      ts: when.toISOString(),
-      drink,
-      oz,
-      notes: $('#f-drink-notes').value.trim()
-    }, `${DRINK_BY_ID[drink].label} saved`);
-  }
-
-  // --- Daily check-in ---
+  // --- Stress (one per day) ---
 
   function buildDayForm() {
-    const f = forms.day;
-    $('#stress-group').innerHTML = radios('stress', STRESS.map((s, i) => ({ id: i + 1, label: s })), null);
-    $('#sleepq-group').innerHTML = radios('sleepQ', SLEEP_Q.map((s, i) => ({ id: i + 1, label: s })), null);
-    makeDeselectable($$('#stress-group input, #sleepq-group input'));
+    $('#stress-group').innerHTML = radios('stress', STRESS.map((x, i) => ({ id: i + 1, label: x })), null);
+    makeDeselectable($$('#stress-group input'));
     $('#f-day-date').addEventListener('change', () => loadDay($('#f-day-date').value));
-    $$('[data-step]', f).forEach(b => b.addEventListener('click', () => {
-      const input = $('#f-sleep-hours');
-      const v = Math.min(16, Math.max(0, (Number(input.value) || 7) + Number(b.dataset.step)));
-      input.value = v;
-    }));
-    f.addEventListener('submit', onSubmitDay);
+    forms.day.addEventListener('submit', onSubmitDay);
   }
 
-  // Selecting a date loads that day's check-in if there is one.
+  // Selecting a date loads that day's stress rating if there is one.
   function loadDay(key) {
     const existing = key && store.entries.find(e => e.type === 'day' && e.date === key);
     if (existing) { fillForm(existing); return; }
@@ -877,7 +583,7 @@
     $('#f-day-date').value = dayKey(new Date());
     const existing = store.entries.find(e => e.type === 'day' && e.date === dayKey(new Date()));
     if (existing) {
-      // Today's check-in already exists: show it so it can be updated.
+      // Today's rating already exists: show it so it can be updated.
       forms.day.elements.id.value = existing.id;
       fillDay(existing);
       setEditing('day', true);
@@ -887,9 +593,17 @@
   function fillDay(entry) {
     $('#f-day-date').value = entry.date;
     setRadio(forms.day, 'stress', entry.stress);
-    $('#f-sleep-hours').value = entry.sleepHours ?? '';
-    setRadio(forms.day, 'sleepQ', entry.sleepQuality);
     $('#f-day-notes').value = entry.notes || '';
+  }
+
+  // Save a day's stress (1-5), keeping anything else already on that day.
+  function setStress(date, stress, notes) {
+    const id = 'day-' + date;
+    const now = new Date().toISOString();
+    const existing = store.entries.find(e => e.id === id);
+    if (existing) Object.assign(existing, { stress, updatedAt: now }, notes == null ? {} : { notes });
+    else store.entries.push({ id, type: 'day', date, ts: dateFromKey(date).toISOString(), stress, notes: notes || '', createdAt: now, updatedAt: now });
+    return saveStore();
   }
 
   function onSubmitDay(ev) {
@@ -898,15 +612,8 @@
     const date = $('#f-day-date').value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Pick a day.'); return; }
     const stress = checkedVal(f, 'stress');
-    const sleepQ = checkedVal(f, 'sleepQ');
-    const hoursRaw = $('#f-sleep-hours').value;
-    const sleepHours = hoursRaw === '' ? null : Number(hoursRaw);
-    if (!stress && !sleepQ && sleepHours == null && !$('#f-day-notes').value.trim()) {
-      toast('Fill in at least one thing.');
-      return;
-    }
-    if (sleepHours != null && (isNaN(sleepHours) || sleepHours < 0 || sleepHours > 24)) { toast('Sleep hours should be 0–24.'); return; }
-    // One check-in per day: the id is derived from the date.
+    if (!stress && !$('#f-day-notes').value.trim()) { toast('Pick a stress level.'); return; }
+    // One per day: the id is derived from the date.
     const id = 'day-' + date;
     const oldId = f.elements.id.value;
     if (oldId && oldId !== id) store.entries = store.entries.filter(e => e.id !== oldId);
@@ -917,16 +624,14 @@
       date,
       ts: dateFromKey(date).toISOString(),
       stress: stress ? Number(stress) : null,
-      sleepHours,
-      sleepQuality: sleepQ ? Number(sleepQ) : null,
       notes: $('#f-day-notes').value.trim()
-    }, 'Check-in saved');
+    }, 'Stress saved');
   }
 
   // ---------- Today (home) ----------
   //
-  // A date strip, an inline bowel movement logger (tap a Bristol type, add
-  // details, Log) and the day's food, fluids and check-in.
+  // A date strip, a row of chips for the day, an inline bowel movement logger
+  // (tap a Bristol type, add details, Log) and the day's timeline.
 
   const Q_DETAILS = [
     { id: 'urgent', label: 'Urgent', urgency: 2 },
@@ -1008,14 +713,9 @@
       d.toLocaleDateString([], { day: 'numeric', month: 'long' });
 
     const bms = entriesOnDay(selDay, 'bm');
-    const meals = entriesOnDay(selDay, 'meal');
-    const drinks = entriesOnDay(selDay, 'drink');
-    const check = entriesOnDay(selDay, 'day')[0];
     const status = dayStatus(bms);
     const last = bms[bms.length - 1];
     const when = timeOnSelDay();
-    const oz = drinks.reduce((s, x) => s + (x.oz || 0), 0);
-    const water = drinks.filter(x => x.drink === 'water').reduce((s, x) => s + (x.oz || 0), 0);
 
     $('#today').innerHTML = `
       ${glanceChips()}
@@ -1049,6 +749,8 @@
         </div>` : ''}
       </div>
 
+      ${stressCard()}
+
       <div class="card">
         <div class="card-head"><h3>Day log</h3></div>
         ${dayTimeline()}
@@ -1058,16 +760,8 @@
   // One row of small chips summing up the day; each opens what it describes.
   function glanceChips() {
     const cramps = entriesOnDay(selDay, 'cramp');
-    const meals = entriesOnDay(selDay, 'meal').length;
-    const oz = entriesOnDay(selDay, 'drink').reduce((s, x) => s + (x.oz || 0), 0);
-    const check = entriesOnDay(selDay, 'day')[0];
     const chips = [
-      `<button type="button" class="glance-chip" data-open="cramp"><b>${cramps.length}</b> cramping</button>`,
-      `<button type="button" class="glance-chip" data-open="meal"><b>${meals}</b> ${meals === 1 ? 'meal' : 'meals'}</button>`,
-      `<button type="button" class="glance-chip" data-add-sheet="drink"><b>${round1(oz)}</b> oz fluids</button>`,
-      `<button type="button" class="glance-chip" data-open="day">${check && (check.stress || check.sleepHours != null)
-        ? [check.stress ? `Stress <b>${esc(STRESS[check.stress - 1].toLowerCase())}</b>` : '', check.sleepHours != null ? `slept <b>${check.sleepHours} h</b>` : ''].filter(Boolean).join(' · ')
-        : 'Check-in'}</button>`
+      `<button type="button" class="glance-chip" data-open="cramp"><b>${cramps.length}</b> cramping</button>`
     ];
     const st = infusionStatus();
     if (st && st.daysTo != null) {
@@ -1086,8 +780,18 @@
     return `<div class="glance" role="group" aria-label="This day at a glance">${backupChip()}${chips.join('')}</div>`;
   }
 
+  // A slider for the day's stress (1 very low – 5 very high); saves when let go.
+  function stressCard() {
+    const cur = (entriesOnDay(selDay, 'day')[0] || {}).stress;
+    return `<div class="card stress-card${cur ? '' : ' unset'}">
+      <div class="stress-head"><label for="q-stress" class="label">Stress ${isToday(selDay) ? 'today' : 'this day'}</label><output id="q-stress-out">${cur ? esc(STRESS[cur - 1]) : 'Not set · slide to rate'}</output></div>
+      <input type="range" id="q-stress" min="1" max="5" step="1" value="${cur || 3}" aria-valuetext="${cur ? esc(STRESS[cur - 1]) : 'Not set'}">
+      <div class="stress-ends" aria-hidden="true"><span>Very low</span><span>Very high</span></div>
+    </div>`;
+  }
+
   function dayTimeline() {
-    const items = entriesOnDay(selDay).filter(e => e.type !== 'day' && e.type !== 'event');
+    const items = entriesOnDay(selDay).filter(e => e.type === 'bm' || e.type === 'cramp' || e.type === 'infusion');
     const events = entriesOf('event').filter(e => isKeyStr(e.date) && e.date <= selDay && (e.endDate || e.date) >= selDay);
     if (!items.length && !events.length) return '<p class="muted">Everything you log for this day shows up here. Tap an item to edit it.</p>';
     const evRows = events.map(e => `<li><span class="t">${esc(e.endDate ? 'All day' : eventWhen(e))}</span><button type="button" data-edit="${esc(e.id)}"><i class="ev-dot ev-${esc((EVENT_KIND_BY_ID[e.kind] || EVENT_KIND_BY_ID.other).id)}"></i><b>${esc(e.title || 'Event')}</b></button></li>`).join('');
@@ -1097,10 +801,8 @@
         const extra = [e.pain ? `pain ${e.pain}` : '', e.urgency >= 2 ? URGENCY[e.urgency].toLowerCase() : '',
           ...(e.abnormalities || []).map(a => ABN_BY_ID[a] ? ABN_BY_ID[a].label.toLowerCase() : '')].filter(Boolean);
         text = `<b>${typeLabel(e.bristol)}</b>${isStool(e) ? ` · ${SHORT_NAMES[e.bristol - 1]}` : ''}${extra.length ? ` · ${esc(extra.join(', '))}` : ''}`;
-      } else if (e.type === 'meal') text = `<b>${esc((MEAL_BY_ID[e.mealType] || MEAL_BY_ID.snack).label)}</b> · ${esc((e.items || []).join(', '))}`;
-      else if (e.type === 'infusion') text = `<b>Infusion</b> · ${esc(infName(e))}${e.dose ? ` · ${esc(e.dose)}` : ''}`;
-      else if (e.type === 'cramp') text = `<b>Cramping</b>${e.severity != null ? ` · ${e.severity}/10` : ''}${e.duration ? ` · ${esc(durationText(e.duration))}` : ''}`;
-      else text = `<b>${esc((DRINK_BY_ID[e.drink] || DRINK_BY_ID.other).label)}</b> · ${round1(e.oz || 0)} oz`;
+      } else if (e.type === 'infusion') text = `<b>Infusion</b> · ${esc(infName(e))}${e.dose ? ` · ${esc(e.dose)}` : ''}`;
+      else text = `<b>Cramping</b>${e.severity != null ? ` · ${e.severity}/10` : ''}${e.duration ? ` · ${esc(durationText(e.duration))}` : ''}`;
       return `<li><span class="t">${esc(fmtTime(new Date(e.ts)))}</span><button type="button" data-edit="${esc(e.id)}">${text}</button></li>`;
     }).join('')}</ul>`;
   }
@@ -1131,9 +833,7 @@
     resetForm(type);
     if (!isToday(selDay)) {
       const when = toLocalInput(timeOnSelDay());
-      if (type === 'bm') { $('#f-when').value = when; updateBeforeFood(); }
-      if (type === 'meal') { $('#f-meal-when').value = when; setRadio(forms.meal, 'mealType', defaultMealType(timeOnSelDay())); }
-      if (type === 'drink') $('#f-drink-when').value = when;
+      if (type === 'bm') $('#f-when').value = when;
       if (type === 'infusion') $('#f-inf-when').value = when;
       if (type === 'cramp') $('#f-cramp-when').value = when;
       if (type === 'event') $('#f-ev-date').value = selDay;
@@ -1180,7 +880,7 @@
         $('#f-pain').value = data.pain;
         setRadio(form, 'urgency', data.urgency);
         data.abnormalities.forEach(a => { const cb = form.querySelector(`input[name="abn"][value="${a}"]`); if (cb) cb.checked = true; });
-        updatePainOut(); updateBristolHint(); updateBeforeFood();
+        updatePainOut(); updateBristolHint();
         resetQuick();
         return;
       }
@@ -1189,7 +889,19 @@
       const sheetBtn = ev.target.closest('[data-add-sheet]');
       if (sheetBtn) openAddSheet(sheetBtn.dataset.addSheet);
     });
+    root.addEventListener('change', ev => {
+      if (ev.target.id !== 'q-stress') return;
+      const v = Number(ev.target.value);
+      if (setStress(selDay, v)) { buzz(); toast(`Stress: ${STRESS[v - 1].toLowerCase()}`); renderToday(); }
+    });
     root.addEventListener('input', ev => {
+      if (ev.target.id === 'q-stress') {
+        const v = Number(ev.target.value);
+        $('#q-stress-out').textContent = STRESS[v - 1];
+        ev.target.setAttribute('aria-valuetext', STRESS[v - 1]);
+        ev.target.closest('.stress-card').classList.remove('unset');
+        return;
+      }
       if (ev.target.id !== 'q-pain') return;
       quick.pain = Number(ev.target.value);
       $('#q-pain-out').textContent = `${quick.pain} · ${PAIN_WORDS[quick.pain]}`;
@@ -1451,20 +1163,16 @@
 
   // ---------- The + sheet ----------
   //
-  // One place to add anything. Cramping and drinks save right in the sheet;
+  // One place to add anything. Cramping and stress save right in the sheet;
   // everything else opens its full form.
 
   const ADD_TILES = [
     { id: 'bm', label: 'Bowel', icon: ICON.bowel },
     { id: 'cramp', label: 'Cramping', icon: ICON.cramp },
-    { id: 'meal', label: 'Food', icon: ICON.food },
-    { id: 'drink', label: 'Drink', icon: ICON.drink },
-    { id: 'day', label: 'Check-in', icon: ICON.mood },
+    { id: 'day', label: 'Stress', icon: ICON.mood },
     { id: 'infusion', label: 'Infusion', icon: ICON.infusion },
     { id: 'event', label: 'Event', icon: ICON.event }
   ];
-  const QUICK_DRINKS = ['water', 'coffee', 'tea', 'sports', 'juice', 'soda'];
-  let quickDrink = 'water';
 
   // Quick entries made from Today follow its selected day; from other tabs, now.
   const quickWhen = () => (currentView === 'today' ? timeOnSelDay() : new Date());
@@ -1480,12 +1188,12 @@
         <div class="quick-row">${[['Mild', 3], ['Moderate', 5], ['Severe', 8]].map(([l, v]) => `<button type="button" class="quick-btn" data-qcramp="${v}">${l}<small>${v}/10</small></button>`).join('')}</div>
         <button type="button" class="link-inline sheet-more" data-full="cramp">More details (time, how long, where)</button>`;
     }
-    if (panel === 'drink') {
-      return `${head('Drink', true)}
-        <div class="quick-chips" role="radiogroup" aria-label="Drink">${QUICK_DRINKS.map(id => `<button type="button" class="qchip" role="radio" data-qdrink="${id}" aria-checked="${quickDrink === id}" aria-pressed="${quickDrink === id}">${esc(DRINK_BY_ID[id].label)}</button>`).join('')}</div>
-        <p class="muted" style="margin-top:14px">Tap an amount to save it.</p>
-        <div class="quick-row">${OZ_PRESETS.map(oz => `<button type="button" class="quick-btn" data-qoz="${oz}">${oz}<small>oz</small></button>`).join('')}</div>
-        <button type="button" class="link-inline sheet-more" data-full="drink">Other drink or amount</button>`;
+    if (panel === 'day') {
+      const cur = (entriesOnDay(dayKey(quickWhen()), 'day')[0] || {}).stress;
+      return `${head('Stress', true)}
+        <p class="muted">How stressed are you today?</p>
+        <div class="quick-row stress-row">${STRESS.map((x, i) => `<button type="button" class="quick-btn${cur === i + 1 ? ' on' : ''}" data-qstress="${i + 1}">${esc(x)}</button>`).join('')}</div>
+        <button type="button" class="link-inline sheet-more" data-full="day">Another day, or add a note</button>`;
     }
     return `${head('Add', false)}
       <div class="add-tiles">${ADD_TILES.map(t => `<button type="button" class="add-tile t-${t.id}" data-tile="${t.id}">${t.icon}<span>${t.label}</span></button>`).join('')}</div>`;
@@ -1520,7 +1228,7 @@
       const tile = ev.target.closest('[data-tile]');
       if (tile) {
         const t = tile.dataset.tile;
-        if (t === 'cramp' || t === 'drink') $('#add-body').innerHTML = addSheetHtml(t);
+        if (t === 'cramp' || t === 'day') $('#add-body').innerHTML = addSheetHtml(t);
         else openFull(t);
         return;
       }
@@ -1533,17 +1241,17 @@
         addEntry({ type: 'cramp', ts: quickWhen().toISOString(), severity: sev, duration: null, location: null, notes: '' }, `Cramping logged (${sev}/10)`);
         return;
       }
-      const dk = ev.target.closest('[data-qdrink]');
-      if (dk) {
-        quickDrink = dk.dataset.qdrink;
-        $$('[data-qdrink]', sh).forEach(b => { const on = b === dk; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); });
-        return;
-      }
-      const oz = ev.target.closest('[data-qoz]');
-      if (oz) {
-        const n = Number(oz.dataset.qoz);
+      const st = ev.target.closest('[data-qstress]');
+      if (st) {
+        const v = Number(st.dataset.qstress);
         closeAddSheet();
-        addEntry({ type: 'drink', ts: quickWhen().toISOString(), drink: quickDrink, oz: n, notes: '' }, `${DRINK_BY_ID[quickDrink].label} · ${n} oz saved`);
+        if (setStress(dayKey(quickWhen()), v)) {
+          buzz();
+          toast(`Stress: ${STRESS[v - 1].toLowerCase()}`);
+          if (currentView === 'calendar') renderCalendar();
+          else if (currentView === 'insights') renderInsights();
+          else renderToday();
+        }
       }
     });
   }
@@ -1784,7 +1492,7 @@
     const list = $('#history-list');
     const entries = store.entries
       .filter(e => historyFilter === 'all' || e.type === historyFilter)
-      .filter(e => ['bm', 'meal', 'drink', 'day', 'infusion', 'cramp'].includes(e.type))
+      .filter(e => ['bm', 'day', 'infusion', 'cramp'].includes(e.type) && (e.type !== 'day' || e.stress))
       .sort(byNewest);
     if (!entries.length) {
       list.innerHTML = `<div class="empty"><p>${historyFilter === 'all' ? 'No entries yet.' : 'Nothing of this kind logged yet.'}</p><button class="btn btn-primary" data-goto="today">Log something</button></div>`;
@@ -1797,32 +1505,25 @@
       groups.get(k).items.push(e);
     });
 
-    const hasFood = store.entries.some(e => e.type === 'meal' || e.type === 'drink');
     list.innerHTML = Array.from(groups.values()).map(g => {
-      // Check-ins sit at the top of their day.
+      // Stress sits at the top of its day.
       g.items.sort((a, b) => ((b.type === 'day') - (a.type === 'day')) || byNewest(a, b));
       const bms = g.items.filter(e => e.type === 'bm');
-      const meals = g.items.filter(e => e.type === 'meal').length;
-      const oz = g.items.filter(e => e.type === 'drink').reduce((s, d) => s + (d.oz || 0), 0);
       const summary = [];
       if (bms.length) summary.push(`${plural(bms.length, 'BM')} · avg pain ${round1(bms.reduce((s, e) => s + (e.pain || 0), 0) / bms.length)}`);
-      if (meals) summary.push(plural(meals, 'meal'));
-      if (oz) summary.push(`${round1(oz)} oz`);
       return `
       <div class="day-group">
         <div class="day-head"><h3>${esc(fmtDayHeading(g.date))}</h3><span>${summary.join(' · ')}</span></div>
-        ${g.items.map(e => entryHtml(e, hasFood)).join('')}
+        ${g.items.map(entryHtml).join('')}
       </div>`;
     }).join('');
   }
 
-  function entryHtml(e, hasFood) {
-    if (e.type === 'meal') return mealHtml(e);
-    if (e.type === 'drink') return drinkHtml(e);
+  function entryHtml(e) {
     if (e.type === 'day') return dayHtml(e);
     if (e.type === 'infusion') return infusionHtml(e);
     if (e.type === 'cramp') return crampHtml(e);
-    return bmHtml(e, hasFood);
+    return bmHtml(e);
   }
 
   function entryShell(e, icon, title, body, time) {
@@ -1838,7 +1539,7 @@
       </button>`;
   }
 
-  function bmHtml(e, hasFood) {
+  function bmHtml(e) {
     const tags = [];
     (e.abnormalities || []).forEach(a => {
       const def = ABN_BY_ID[a];
@@ -1850,29 +1551,10 @@
     }
     const meta = [`Pain ${e.pain}/10`];
     if (e.urgency) meta.push(URGENCY[e.urgency]);
-    let before = '';
-    if (hasFood) {
-      const names = [...new Set(intakeBefore(e.ts).flatMap(intakeNames))];
-      const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4} more` : '');
-      before = `<span class="entry-food">${names.length ? `Ate before: ${esc(shown)}` : 'Nothing logged in the hours before'}</span>`;
-    }
     return entryShell(e, bristolSvg(e.bristol), isStool(e) ? `Type ${e.bristol} · ${typeName(e.bristol)}` : 'Gas only · no stool',
       `<span class="entry-meta">${meta.join(' · ')}</span>
-       ${tags.length ? `<span class="tags">${tags.join('')}</span>` : ''}${before}`,
+       ${tags.length ? `<span class="tags">${tags.join('')}</span>` : ''}`,
       fmtTime(new Date(e.ts)));
-  }
-
-  function mealHtml(e) {
-    const tags = (e.tags || []).map(t => TAG_BY_ID[t] ? `<span class="tag">${esc(TAG_BY_ID[t].label)}</span>` : '').join('');
-    const title = (MEAL_BY_ID[e.mealType] || MEAL_BY_ID.snack).label + (e.portion && e.portion !== 'normal' ? ` · ${e.portion} portion` : '');
-    return entryShell(e, ICONS.meal, title,
-      `<span class="entry-meta">${esc((e.items || []).join(', '))}</span>${tags ? `<span class="tags">${tags}</span>` : ''}`,
-      fmtTime(new Date(e.ts)));
-  }
-
-  function drinkHtml(e) {
-    const d = DRINK_BY_ID[e.drink] || DRINK_BY_ID.other;
-    return entryShell(e, ICONS.drink, `${d.label} · ${round1(e.oz || 0)} oz`, '', fmtTime(new Date(e.ts)));
   }
 
   function crampHtml(e) {
@@ -1887,11 +1569,7 @@
   }
 
   function dayHtml(e) {
-    const bits = [];
-    if (e.stress) bits.push(`Stress: ${STRESS[e.stress - 1]}`);
-    if (e.sleepHours != null) bits.push(`Slept ${e.sleepHours} h`);
-    if (e.sleepQuality) bits.push(`Sleep: ${SLEEP_Q[e.sleepQuality - 1]}`);
-    return entryShell(e, ICONS.day, 'Daily check-in', `<span class="entry-meta">${esc(bits.join(' · '))}</span>`, '');
+    return entryShell(e, ICONS.day, `Stress: ${STRESS[e.stress - 1] || '–'}`, '', '');
   }
 
   // ---------- Insights ----------
@@ -1964,11 +1642,6 @@
   }
 
   function renderInsights() {
-    const trig = insMode === 'triggers';
-    setRadio($('#ins-mode'), 'insmode', insMode);
-    $('#ins-overview').classList.toggle('hidden', trig);
-    $('#triggers').classList.toggle('hidden', !trig);
-    if (trig) { lastBuckets = null; renderTriggers(); return; }
     const range = RANGES.find(r => r.id === rangeId);
     const span = trackedSpan(range.days);
     const D = span.days;
@@ -2050,7 +1723,6 @@
       return fold('Cramping', `<div class="cramp-sum"><b>${cr.length}</b><span class="muted">${plural(cr.length, 'episode')} on ${plural(buckets.filter(b => (b.cramps || []).length).length, 'day')} · average severity ${avg}/10 · worst ${rated.length ? Math.max(...rated.map(e => e.severity)) : '–'}/10</span></div>
         ${locs.length ? `<h4 class="subhead">Where</h4>${hbars(locs)}` : ''}`, plural(cr.length, 'episode'));
     };
-    const food = foodDrinkCard(buckets);
 
     root.innerHTML = `
       ${span.clipped || range.days === Infinity ? `<p class="hint range-note">Covering ${D} day${D === 1 ? '' : 's'} since your first entry on ${esc(span.first.toLocaleDateString())}.</p>` : ''}
@@ -2071,8 +1743,6 @@
 
       ${cyc ? fold('Infusion cycle', `<p class="muted">Averaged over ${plural(cyc.cycles, 'complete cycle')}.</p>${cycleRows(cyc)}<p class="fine-print">${esc(wearingOffNote(cyc))}</p>`, isWearingOff(cyc) ? 'worse before the next one' : '') : ''}
 
-      ${food ? fold('Food &amp; drinks', food) : ''}
-
       ${fold('Stool types', typeMix, `${looseShare}% loose`)}
 
       ${fold('Time of day', hbars(todCounts))}
@@ -2086,29 +1756,6 @@
 
     lastBuckets = multiDay ? buckets : null;
     drawCharts();
-  }
-
-  // Meals and fluids over the same days as the rest of Insights.
-  function foodDrinkCard(buckets) {
-    const from = buckets[0].date.getTime();
-    const inRange = e => new Date(e.ts).getTime() >= from;
-    const meals = entriesOf('meal').filter(inRange);
-    const drinks = entriesOf('drink').filter(inRange);
-    if (!meals.length && !drinks.length) return '';
-    const drinkDays = new Set(drinks.map(d => dayKey(new Date(d.ts)))).size;
-    const total = drinks.reduce((s, d) => s + (d.oz || 0), 0);
-    const water = drinks.filter(d => d.drink === 'water').reduce((s, d) => s + (d.oz || 0), 0);
-    const mealDays = new Set(meals.map(m => dayKey(new Date(m.ts)))).size;
-    return `
-      <div class="card">
-        <h3>Food &amp; drink</h3>
-        <div class="mini-stats">
-          <div><b>${meals.length}</b><span>meals logged${mealDays ? ` · ${round1(meals.length / mealDays)}/day` : ''}</span></div>
-          <div><b>${drinkDays ? round1(total / drinkDays) : 0} oz</b><span>fluids per day${drinkDays ? ` (${plural(drinkDays, 'day')} logged)` : ''}</span></div>
-          <div><b>${drinkDays ? round1(water / drinkDays) : 0} oz</b><span>water per day</span></div>
-        </div>
-        <button class="btn btn-ghost link-btn" data-goto="triggers">See possible food triggers →</button>
-      </div>`;
   }
 
   // ---------- Insights: summary card, calendar, line chart ----------
@@ -2345,251 +1992,64 @@
     svg.addEventListener('pointerleave', hide);
   }
 
-  // ---------- Triggers ----------
+  // ---------- Flare foods ----------
   //
-  // For each food, tag and drink, compare bowel movements that happened within
-  // the reaction window after eating it ("after") with all other bowel
-  // movements in the same period ("other times"). A BM counts as a problem if
-  // it was loose, painful (4+), had blood/mucus, or was urgent.
+  // A plain list of foods that bother you during a flare, kept with your data
+  // (so it's in backups) and printed on the doctor report.
 
-  const MIN_TIMES = 3;      // eaten at least this often to judge
-  const MIN_BMS = 3;        // and at least this many BMs on each side
-  const TRIGGER_DIFF = 0.15; // problem rate at least 15 points higher
-  const FINE_DIFF = 0.05;
-  const GOAL_FOOD_DAYS = 14;
+  const FLARE_SUGGESTIONS = ['Dairy', 'Spicy food', 'Fried or fatty food', 'Popcorn', 'Nuts and seeds', 'Raw vegetables',
+    'Salad', 'Corn', 'Beans', 'Coffee', 'Alcohol', 'Fizzy drinks', 'Red meat', 'Whole grains', 'Sugar-free sweets'];
 
-  function rates(bms) {
-    const n = bms.length;
-    const r = { n, any: n ? bms.filter(isProblem).length / n : 0 };
-    PROBLEMS.forEach(p => { r[p.id] = n ? bms.filter(p.test).length / n : 0; });
-    return r;
+  function flareFoods() {
+    const list = store.settings && Array.isArray(store.settings.flareFoods) ? store.settings.flareFoods : null;
+    if (list) return list.filter(f => typeof f === 'string' && f.trim());
+    // Carry over the list typed on the report screen in the previous version.
+    return pref(FOODS_KEY).split(/[,\n]/).map(f => f.trim()).filter(Boolean)
+      .map(f => f.charAt(0).toUpperCase() + f.slice(1));
   }
 
-  function analyzeTriggers() {
-    const { start, end } = getWindow();
-    const intake = store.entries.filter(e => e.type === 'meal' || (e.type === 'drink' && e.drink !== 'water'));
-    if (!intake.length) return null;
+  function setFlareFoods(list) {
+    store.settings.flareFoods = list;
+    return saveStore();
+  }
 
-    // Exposure keys -> list of times eaten.
-    const exposures = new Map();
-    const expose = (key, label, kind, t) => {
-      if (!exposures.has(key)) exposures.set(key, { key, label, kind, times: [] });
-      exposures.get(key).times.push(t);
-    };
-    intake.forEach(e => {
-      const t = new Date(e.ts).getTime();
-      const keys = new Map();
-      if (e.type === 'meal') {
-        (e.items || []).forEach(i => keys.set('f:' + i, [cap(i), 'food']));
-        (e.tags || []).forEach(tag => TAG_BY_ID[tag] && keys.set('t:' + tag, [TAG_BY_ID[tag].label, 'tag']));
-      } else {
-        const d = DRINK_BY_ID[e.drink] || DRINK_BY_ID.other;
-        if (d.id !== 'other') keys.set('f:' + d.label.toLowerCase(), [d.label, 'food']);
-        d.tags.forEach(tag => keys.set('t:' + tag, [TAG_BY_ID[tag].label, 'tag']));
-      }
-      keys.forEach(([label, kind], key) => expose(key, label, kind, t));
+  function addFlareFoods(text) {
+    const have = new Set(flareFoods().map(f => f.toLowerCase()));
+    const fresh = String(text).split(/[,\n]/).map(f => f.trim().slice(0, 60)).filter(f => f && !have.has(f.toLowerCase()))
+      .map(f => f.charAt(0).toUpperCase() + f.slice(1));
+    if (!fresh.length) return false;
+    return setFlareFoods(flareFoods().concat([...new Set(fresh)]));
+  }
+
+  function renderFoods() {
+    const list = flareFoods();
+    const have = new Set(list.map(f => f.toLowerCase()));
+    $('#foods-list').innerHTML = list.length
+      ? list.map((f, i) => `<li><span>${esc(f)}</span><button type="button" class="icon-btn plain" data-food-remove="${i}" aria-label="Remove ${esc(f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
+      : '<li class="empty-row">No foods yet. Add the ones that bother you during a flare.</li>';
+    const ideas = FLARE_SUGGESTIONS.filter(f => !have.has(f.toLowerCase()));
+    $('#foods-ideas-card').classList.toggle('hidden', !ideas.length);
+    $('#foods-ideas').innerHTML = ideas.map(f => `<button type="button" class="chip-btn" data-food-add="${esc(f)}">+ ${esc(f)}</button>`).join('');
+  }
+
+  function bindFoods() {
+    $('#foods-form').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const input = $('#f-food-new');
+      if (!input.value.trim()) { input.focus(); return; }
+      if (addFlareFoods(input.value)) { buzz(); input.value = ''; renderFoods(); } else toast('Already on your list.');
     });
-
-    // Only judge BMs from the period when food was being logged.
-    const times = intake.map(e => new Date(e.ts).getTime());
-    const from = Math.min(...times) + start * HOUR;
-    const to = Math.min(Date.now(), Math.max(...times) + end * HOUR);
-    const bms = bmEntries().map(e => ({ ...e, t: new Date(e.ts).getTime() })).filter(e => e.t >= from && e.t <= to);
-    const foodDays = new Set(intake.map(e => dayKey(new Date(e.ts)))).size;
-
-    const results = [];
-    exposures.forEach(x => {
-      const after = [], other = [];
-      bms.forEach(bm => {
-        const hit = x.times.some(t => { const dt = bm.t - t; return dt >= start * HOUR && dt <= end * HOUR; });
-        (hit ? after : other).push(bm);
-      });
-      const ra = rates(after), ro = rates(other);
-      const diff = ra.any - ro.any;
-      const timesEaten = x.times.length;
-      const followed = x.times.filter(t => bms.some(bm => {
-        const dt = bm.t - t;
-        return dt >= start * HOUR && dt <= end * HOUR && isProblem(bm);
-      })).length;
-      let status = 'unclear';
-      if (timesEaten < MIN_TIMES || ra.n < MIN_BMS || ro.n < MIN_BMS) status = 'early';
-      else if (diff >= TRIGGER_DIFF) status = 'trigger';
-      else if (diff <= FINE_DIFF && timesEaten >= 5) status = 'fine';
-      results.push({ ...x, timesEaten, followed, after: ra, other: ro, diff, status });
-    });
-    results.sort((a, b) => b.diff - a.diff || b.timesEaten - a.timesEaten);
-
-    return { start, end, bms, baseline: rates(bms), foodDays, intakeCount: intake.length, results };
-  }
-
-  function confidence(r) {
-    if (r.timesEaten >= 10 && r.after.n >= 8) return ['Stronger pattern', 'conf-high'];
-    if (r.timesEaten >= 5) return ['Some evidence', 'conf-mid'];
-    return ['Early signal', 'conf-low'];
-  }
-
-  function compareBars(aLabel, a, bLabel, b) {
-    return `
-      <div class="cmp">
-        <div class="cmp-row"><span class="cmp-label">${esc(aLabel)}</span><span class="cmp-track"><span class="cmp-fill" style="width:${100 * a}%"></span></span><span class="cmp-val">${pct(a)}</span></div>
-        <div class="cmp-row"><span class="cmp-label">${esc(bLabel)}</span><span class="cmp-track"><span class="cmp-fill base" style="width:${100 * b}%"></span></span><span class="cmp-val">${pct(b)}</span></div>
-      </div>`;
-  }
-
-  function triggerCard(r, win) {
-    const [confLabel, confCls] = confidence(r);
-    const worse = PROBLEMS.filter(p => r.after[p.id] > r.other[p.id] + 0.001)
-      .map(p => `${p.label}: ${pct(r.after[p.id])} vs ${pct(r.other[p.id])}`);
-    return `
-      <div class="trigger-card">
-        <div class="trigger-head">
-          <h4>${esc(r.label)}${r.kind === 'tag' ? ' <span class="kind">tag</span>' : ''}</h4>
-          <span class="conf ${confCls}">${confLabel}</span>
-        </div>
-        <p class="trigger-meta">Had ${plural(r.timesEaten, 'time')} · ${plural(r.after.n, 'BM')} within ${win}</p>
-        ${compareBars('After', r.after.any, 'Other times', r.other.any)}
-        ${worse.length ? `<p class="trigger-why">${esc(worse.join(' · '))}</p>` : ''}
-      </div>`;
-  }
-
-  function renderTriggers() {
-    const root = $('#triggers');
-    const a = analyzeTriggers();
-    const win = (() => { const w = getWindow(); return `${w.start}–${w.end} h`; })();
-
-    if (!a) {
-      root.innerHTML = `
-        <div class="empty">
-          <p>Log what you eat and drink, and this tab will show which foods tend to come before bad bowel movements.</p>
-          <button class="btn btn-primary" data-goto-log="meal">Log food</button>
-        </div>
-        ${connectionsCard()}`;
-      return;
-    }
-
-    const triggers = a.results.filter(r => r.status === 'trigger');
-    const fine = a.results.filter(r => r.status === 'fine');
-    const early = a.results.filter(r => r.status === 'early');
-    const judged = a.results.filter(r => r.status !== 'early');
-    const progress = Math.min(1, a.foodDays / GOAL_FOOD_DAYS);
-
-    root.innerHTML = `
-      ${mealJournalCard(a, win)}
-      ${connectionsCard()}
-
-      <div class="card">
-        <details class="more-detail">
-          <summary>How this works &amp; details ›</summary>
-          <p>Each food is compared by looking at bowel movements <b>${win} after</b> you had it versus all your other bowel movements. A bowel movement counts as a <b>problem</b> if it was loose (type 6–7), pain 4+, had blood or mucus, or was urgent.</p>
-          <p class="baseline">Overall: <b>${pct(a.baseline.any)}</b> of ${plural(a.baseline.n, 'bowel movement')} while logging food had a problem.</p>
-          ${triggers.map(r => triggerCard(r, win)).join('')}
-        </details>
-      </div>
-
-      ${early.length ? `
-      <div class="card">
-        <h3>Not enough data yet</h3>
-        <p class="hint card-hint">Had fewer than ${MIN_TIMES} times, or not enough bowel movements to compare.</p>
-        <div class="item-chips static">${early.slice().sort((x, y) => y.timesEaten - x.timesEaten).slice(0, 40).map(r => `<span class="item-chip">${esc(r.label)} <small>${r.timesEaten}×</small></span>`).join('')}</div>
-      </div>` : ''}
-
-      ${judged.length ? `
-      <div class="card">
-        <details class="table-view">
-          <summary>All foods &amp; tags compared</summary>
-          <table>
-            <thead><tr><th>Food / tag</th><th>Had</th><th>BMs after</th><th>Problem after</th><th>Other times</th></tr></thead>
-            <tbody>${judged.map(r => `<tr><td>${esc(r.label)}${r.kind === 'tag' ? ' (tag)' : ''}</td><td>${r.timesEaten}</td><td>${r.after.n}</td><td>${pct(r.after.any)}</td><td>${pct(r.other.any)}</td></tr>`).join('')}</tbody>
-          </table>
-        </details>
-      </div>` : ''}
-
-      <div class="card subtle">
-        <h3>Keep in mind</h3>
-        <p class="hint">These are patterns, not proof. During a flare almost everything can look like a trigger, and foods you often eat together (like pizza and soda) get linked together. Change the ${win} window in Settings if your reactions are usually faster or slower.</p>
-      </div>`;
-  }
-
-  // ---------- Triggers: summary chips and connections ----------
-
-  function mealJournalCard(a, win) {
-    const meals = entriesOf('meal').length;
-    const fine = a.results.filter(r => r.status === 'fine' && r.kind === 'food').slice(0, 12);
-    const watch = a.results.filter(r => r.status === 'trigger');
-    const progress = Math.min(1, a.foodDays / GOAL_FOOD_DAYS);
-    const often = r => r.followed / r.timesEaten >= 0.5 ? 'Often' : 'Sometimes';
-    return `
-      <div class="card">
-        <div class="card-head"><span class="card-icon food">${ICON.food}</span><h3>Meal journal insights<br><small class="muted">Based on everything you've logged</small></h3></div>
-        <div class="meta-chips"><span>${plural(meals, 'meal')}</span><span>${plural(a.foodDays, 'day')} logged</span><span>${win} window</span></div>
-        <div class="group-label good">👍 Well-tolerated</div>
-        ${fine.length ? fine.map(r => `<span class="food-chip good">${esc(r.label)} <small>${r.timesEaten}×</small></span>`).join('')
-          : '<p class="muted">Foods you\'ve had 5+ times without more problems than usual show up here.</p>'}
-        <div class="group-label watch">⚠️ Foods to watch</div>
-        ${watch.length ? watch.map(r => `<span class="food-chip watch">${esc(r.label)}${r.kind === 'tag' ? ' <small>(tag)</small>' : ''} <span class="tag-often">${often(r)}</span> <small>${r.followed} of ${r.timesEaten}</small></span>`).join('')
-          : '<p class="muted">Nothing stands out yet.</p>'}
-        <p class="fine-print">"Foods to watch" were followed by a problem bowel movement (loose, pain 4+, blood/mucus or urgent) within ${win} more often than usual. "2 of 3" means 2 of the 3 times you had it. Everyone is different — use this as a guide, not a rule.</p>
-        ${progress < 1 ? `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${GOAL_FOOD_DAYS}" aria-valuenow="${a.foodDays}"><span style="width:${100 * progress}%"></span></div>
-          <p class="hint">Results get more trustworthy after about ${GOAL_FOOD_DAYS} days of food logging.</p>` : ''}
-      </div>`;
-  }
-
-  function strength(diff) {
-    if (diff >= 0.35) return ['strong', 'Strong connection'];
-    if (diff >= 0.2) return ['moderate', 'Moderate connection'];
-    if (diff >= 0.1) return ['mild', 'Mild connection'];
-    return ['none', 'No clear connection'];
-  }
-
-  // Compare how often `outcome` happens with and without `cond`.
-  function connection(items, cond, outcome) {
-    const yes = items.filter(x => cond(x) === true), no = items.filter(x => cond(x) === false);
-    if (yes.length < MIN_BMS || no.length < MIN_BMS) return null;
-    const ry = yes.filter(outcome).length / yes.length, rn = no.filter(outcome).length / no.length;
-    return { ry, rn, ny: yes.length, nn: no.length, diff: ry - rn };
-  }
-
-  function connectionsCard() {
-    const checkins = new Map(entriesOf('day').map(d => [d.date, d]));
-    const bms = bmEntries();
-    const withDay = bms.map(bm => ({ bm, day: checkins.get(dayKey(new Date(bm.ts))) }));
-    const rows = [
-      {
-        a: 'High stress', b: 'Problem BMs',
-        c: connection(withDay, x => (x.day && x.day.stress ? x.day.stress >= 4 : null), x => isProblem(x.bm)),
-        text: c => `On high-stress days, ${pct(c.ry)} of bowel movements had a problem vs ${pct(c.rn)} on other days.`
-      },
-      {
-        a: 'Poor sleep', b: 'Problem BMs',
-        c: connection(withDay, x => {
-          const d = x.day;
-          if (!d || (d.sleepHours == null && !d.sleepQuality)) return null;
-          return (d.sleepHours != null && d.sleepHours < 6) || (d.sleepQuality != null && d.sleepQuality <= 2);
-        }, x => isProblem(x.bm)),
-        text: c => `After poor sleep, ${pct(c.ry)} of bowel movements had a problem vs ${pct(c.rn)} otherwise.`
-      },
-      {
-        a: 'Pain 4+', b: 'Urgency',
-        c: connection(bms, e => (e.pain || 0) >= 4, e => (e.urgency || 0) >= 2),
-        text: c => `When pain is 4+, ${pct(c.ry)} of bowel movements are urgent vs ${pct(c.rn)} with less pain.`
-      },
-      {
-        a: 'Loose stool', b: 'Pain 4+',
-        c: connection(bms, e => e.bristol >= 6, e => (e.pain || 0) >= 4),
-        text: c => `Loose bowel movements came with pain 4+ ${pct(c.ry)} of the time vs ${pct(c.rn)} for others.`
+    $('#view-foods').addEventListener('click', ev => {
+      const rm = ev.target.closest('[data-food-remove]');
+      if (rm) {
+        const list = flareFoods();
+        const [gone] = list.splice(Number(rm.dataset.foodRemove), 1);
+        if (setFlareFoods(list)) { toast(`Removed ${gone}`); renderFoods(); }
+        return;
       }
-    ];
-    return `
-      <div class="card">
-        <div class="card-head"><span class="card-icon mood">${ICON.mood}</span><h3>Symptom connections<br><small class="muted">Patterns in your data</small></h3></div>
-        ${rows.map(r => {
-          if (!r.c) return `<div class="conn"><div class="conn-pair"><span class="a">${r.a}</span><span class="arrow">↔</span><span class="b">${r.b}</span></div><p class="muted">Not enough data yet${r.a === 'High stress' || r.a === 'Poor sleep' ? ' — rate stress and sleep in the Today check-in' : ''}.</p></div>`;
-          const [cls, label] = strength(r.c.diff);
-          return `<div class="conn"><div class="conn-pair"><span class="a">${r.a}</span><span class="arrow">↔</span><span class="b">${r.b}</span></div>
-            <p>${esc(r.text(r.c))}</p><span class="conn-strength ${cls}">${label}</span></div>`;
-        }).join('')}
-        <p class="fine-print">These are patterns in your personal data, not medical advice.</p>
-      </div>`;
+      const add = ev.target.closest('[data-food-add]');
+      if (add && addFlareFoods(add.dataset.foodAdd)) { buzz(); renderFoods(); }
+    });
   }
 
   // ---------- Doctor report ----------
@@ -2603,7 +2063,7 @@
 
   const NOTES_KEY = 'gutlog.reportNotes';
   const NAME_KEY = 'gutlog.reportName';
-  const FOODS_KEY = 'gutlog.reportFoods';
+  const FOODS_KEY = 'gutlog.reportFoods'; // older versions kept the flare foods here
   // Buckets for `days` days ending `endOffset` days before today.
   function periodBuckets(days, endOffset = 0) {
     const end = startOfDay(new Date()); end.setDate(end.getDate() - endOffset);
@@ -2700,8 +2160,6 @@
       };
     }
 
-    const trig = analyzeTriggers();
-    const noticed = trig ? trig.results.filter(r => r.status === 'trigger').slice(0, 10).map(r => r.label) : [];
     const checks = entriesOf('day').filter(d => dateFromKey(d.date) >= cur[0].date);
     const avgOf = k => { const v = checks.map(x => x[k]).filter(x => x != null); return v.length ? r2(v.reduce((s, x) => s + x, 0) / v.length) : null; };
 
@@ -2730,9 +2188,8 @@
       ]),
       infDays: infusions.filter(e => new Date(e.ts) >= cur[0].date).map(e => dayKey(new Date(e.ts))),
       inf,
-      foods: pref(FOODS_KEY).split(/[,\n]/).map(f => f.trim()).filter(Boolean),
-      noticed,
-      checks: checks.length ? { n: checks.length, stress: avgOf('stress'), sleep: avgOf('sleepHours'), quality: avgOf('sleepQuality') } : null,
+      foods: flareFoods(),
+      checks: checks.some(d => d.stress) ? { n: checks.filter(d => d.stress).length, stress: avgOf('stress') } : null,
       notes: pref(NOTES_KEY)
     };
   }
@@ -2755,7 +2212,6 @@
     $('#report-range').innerHTML = radios('reportRange', REPORT_RANGES, reportRange);
     $('#f-report-notes').value = pref(NOTES_KEY);
     $('#f-report-name').value = pref(NAME_KEY);
-    $('#f-report-foods').value = pref(FOODS_KEY);
     $('#report').innerHTML = reportHtml();
   }
 
@@ -2826,26 +2282,14 @@
       const day0 = startOfDay(new Date()).getTime();
       const H = HOUR, add = e => store.entries.push({ id: uid(), sample: true, notes: '', createdAt: '', updatedAt: '', ...e });
       const iso = t => new Date(t).toISOString();
-      const menus = [
-        [['oatmeal', 'banana'], ['fiber']], [['eggs', 'toast'], ['gluten']], [['chicken', 'rice'], []],
-        [['mac and cheese'], ['dairy', 'gluten']], [['salmon', 'rice'], []], [['spicy curry', 'rice'], ['spicy']],
-        [['ice cream'], ['dairy', 'sugar']], [['turkey sandwich'], ['gluten', 'processed']], [['pasta', 'salad'], ['gluten', 'fiber']]
-      ];
       for (let d = 64; d >= 0; d--) {
         const base = day0 - d * 86400000;
-        const dinner = menus[3 + ((d * 5) % 6)];
-        add({ type: 'meal', ts: iso(base + 8 * H), mealType: 'breakfast', items: menus[d % 2][0], tags: menus[d % 2][1], portion: 'normal' });
-        add({ type: 'meal', ts: iso(base + 12.5 * H), mealType: 'lunch', items: menus[2][0], tags: [], portion: 'normal' });
-        if (d > 0) add({ type: 'meal', ts: iso(base + 18.5 * H), mealType: 'dinner', items: dinner[0], tags: dinner[1], portion: 'normal' });
-        add({ type: 'drink', ts: iso(base + 7.5 * H), drink: 'coffee', oz: 12 });
-        add({ type: 'drink', ts: iso(base + 13 * H), drink: 'water', oz: 16 + Math.round(r() * 3) * 8 });
         const flare = d >= 6 && d <= 20;
         const nBm = (flare ? 3 : 1) + Math.floor(r() * 2);
         for (let k = 0; k < nBm; k++) {
           const t = base + (7 + k * 4.5 + r()) * H;
           if (t > Date.now()) continue;
-          const yday = menus[3 + (((d + 1) * 5) % 6)][1].includes('dairy');
-          const bad = (k === 0 && yday && r() < (d > 30 ? 0.45 : 0.85)) || (flare && r() < 0.6) || r() < 0.06;
+          const bad = (flare && r() < 0.6) || r() < 0.1;
           const abn = [];
           if (bad && r() < (flare ? 0.45 : 0.15)) abn.push(r() < 0.75 ? 'blood_bright' : 'blood_dark');
           if (bad && r() < 0.5) abn.push('mucus');
@@ -2858,8 +2302,7 @@
         if (d > 0) {
           const k = dayKey(new Date(base + 12 * H));
           if (!store.entries.some(e => e.type === 'day' && e.date === k)) {
-            add({ id: 'day-' + k, type: 'day', date: k, ts: iso(base + 12 * H), stress: flare ? 4 + Math.floor(r() * 2) : 1 + Math.floor(r() * 3),
-              sleepHours: flare ? 5 + Math.floor(r() * 2) : 7 + Math.floor(r() * 2), sleepQuality: flare ? 2 : 3 + Math.floor(r() * 2) });
+            add({ id: 'day-' + k, type: 'day', date: k, ts: iso(base + 12 * H), stress: flare ? 4 + Math.floor(r() * 2) : 1 + Math.floor(r() * 3) });
           }
         }
       }
@@ -3057,38 +2500,13 @@
   }
   let drawInfSchedule = () => {};
 
-  function buildWindowSettings() {
-    const onChange = () => {
-      const s = Number($('#f-win-start').value), e = Number($('#f-win-end').value);
-      if (!Number.isFinite(s) || !Number.isFinite(e) || s < 0 || e > 72 || s >= e) {
-        toast('Use a start of 0+ hours, an end up to 72, and start before end.');
-        renderSettings();
-        return;
-      }
-      store.settings.windowStart = s;
-      store.settings.windowEnd = e;
-      if (saveStore()) toast(`Window set to ${s}–${e} hours after eating`);
-    };
-    $('#f-win-start').addEventListener('change', onChange);
-    $('#f-win-end').addEventListener('change', onChange);
-    $('#btn-win-reset').addEventListener('click', () => {
-      Object.assign(store.settings, DEFAULT_WINDOW);
-      saveStore();
-      renderSettings();
-      toast('Window reset to 2–24 hours');
-    });
-  }
-
   function renderSettings() {
-    const counts = ['bm', 'meal', 'drink', 'day', 'infusion', 'cramp'].map(t => entriesOf(t).length);
+    const counts = ['bm', 'day', 'infusion', 'cramp'].map(t => entriesOf(t).length);
     const all = store.entries.slice().sort(byNewest);
     $('#data-summary').textContent = all.length
-      ? `${counts[0]} bowel movements, ${counts[1]} meals, ${counts[2]} drinks, ${counts[3]} check-ins, ${counts[4]} infusions, ${counts[5]} cramping episodes — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
+      ? `${counts[0]} bowel movements, ${counts[1]} stress ratings, ${counts[2]} infusions, ${counts[3]} cramping episodes — from ${new Date(all[all.length - 1].ts).toLocaleDateString()} to ${new Date(all[0].ts).toLocaleDateString()}.`
       : 'No entries yet.';
     renderBackup();
-    const w = getWindow();
-    $('#f-win-start').value = w.start;
-    $('#f-win-end').value = w.end;
   }
 
   function download(filename, text, type) {
@@ -3189,7 +2607,6 @@
       if (saveStore()) {
         toast(`Imported: ${added} new, ${updated} updated${valid.length < incoming.length ? `, ${incoming.length - valid.length} skipped` : ''}.`);
         renderSettings();
-        refreshLogExtras();
       }
     };
     reader.readAsText(file);
@@ -3233,7 +2650,6 @@
     if (COLOR_BY_ID[color]) setRadio(form, 'color', color);
     updatePainOut();
     updateBristolHint();
-    updateBeforeFood();
     quickMode = true;
     const banner = $('#quick-banner');
     banner.innerHTML = `<b>${n >= 1 && n <= 7 ? `Type ${n} at ` : n === Q_GAS ? 'Gas only at ' : 'At '}${esc(fmtTime(when))}</b> — add any details, then Save.`;
@@ -3257,9 +2673,12 @@
     let incoming = [];
     try { incoming = JSON.parse(NATIVE.takePending() || '[]'); } catch (e) { incoming = []; }
     if (Array.isArray(incoming) && incoming.length) {
-      const have = new Set(store.entries.map(e => e.id));
+      const have = new Map(store.entries.map(e => [e.id, e]));
       const fresh = incoming.filter(e => isValidEntry(e) && !have.has(e.id));
-      if (fresh.length) {
+      // Stress set on the widget for a day that already has a rating updates it.
+      const updates = incoming.filter(e => isValidEntry(e) && e.type === 'day' && have.has(e.id) && Number.isInteger(e.stress));
+      updates.forEach(e => Object.assign(have.get(e.id), { stress: e.stress, updatedAt: e.updatedAt || new Date().toISOString() }));
+      if (fresh.length || updates.length) {
         store.entries.push(...fresh);
         if (!saveStore()) return;
         changed = true;
@@ -3286,7 +2705,6 @@
     if (!changed) return;
     if (currentView === 'calendar') renderCalendar();
     if (currentView === 'insights') renderInsights();
-    if (currentView === 'log') refreshLogExtras();
     if (currentView === 'today') renderToday();
   }
 
@@ -3321,8 +2739,6 @@
   function init() {
     applyTheme();
     buildBmForm();
-    buildMealForm();
-    buildDrinkForm();
     buildDayForm();
     buildInfusionForm();
     buildCrampForm();
@@ -3330,7 +2746,6 @@
     drawInfSchedule = buildInfSchedule();
     buildRangeGroup();
     buildThemeGroup();
-    buildWindowSettings();
     resetAllForms();
     setLogType('bm');
     bindToday();
@@ -3345,7 +2760,7 @@
     $('#report-range').addEventListener('change', ev => { reportRange = ev.target.value; renderReport(); });
 
     let reportTimer;
-    [['#f-report-notes', NOTES_KEY], ['#f-report-name', NAME_KEY], ['#f-report-foods', FOODS_KEY]].forEach(([sel, key]) => {
+    [['#f-report-notes', NOTES_KEY], ['#f-report-name', NAME_KEY]].forEach(([sel, key]) => {
       $(sel).addEventListener('input', ev => {
         try { localStorage.setItem(key, ev.target.value); } catch (e) { /* ignore */ }
         clearTimeout(reportTimer);
@@ -3356,17 +2771,16 @@
     $('#btn-sample').addEventListener('click', toggleSample);
     // Charts inside a folded section are drawn when it opens.
     $('#insights').addEventListener('toggle', drawCharts, true);
-    $('#ins-mode').addEventListener('change', ev => { insMode = ev.target.value; renderInsights(); });
     $('#btn-settings-back').addEventListener('click', () => showView(lastMain));
     $('#fab').addEventListener('click', () => openAddSheet());
     bindAddSheet();
+    bindFoods();
     bindBackup();
 
     $('#log-switch').addEventListener('change', ev => {
       // Switching type drops any half-finished edit.
       Object.keys(forms).forEach(t => { if (forms[t].elements.id.value && t !== 'day') resetForm(t); });
       setLogType(ev.target.value);
-      refreshLogExtras();
     });
     $$('.btn-now').forEach(b => b.addEventListener('click', () => {
       const input = document.getElementById(b.dataset.for);
@@ -3425,7 +2839,7 @@
       store = loadStore();
       if (currentView === 'calendar') renderCalendar();
       if (currentView === 'insights') renderInsights();
-      if (currentView === 'log') refreshLogExtras();
+      if (currentView === 'foods') renderFoods();
       if (currentView === 'today') renderToday();
     });
 

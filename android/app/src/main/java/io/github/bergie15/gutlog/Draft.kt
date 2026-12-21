@@ -98,18 +98,24 @@ class Draft(
                 .put("updatedAt", iso)
         }
 
-        fun waterEntry(millis: Long, oz: Int): JSONObject {
-            val iso = iso(millis)
+        /**
+         * Today's stress (1-5), as the app stores it: one entry per day with
+         * the id "day-YYYY-MM-DD". The app merges it into an existing day.
+         */
+        fun stressEntry(stress: Int): JSONObject {
+            val today = java.time.LocalDate.now()
+            val now = iso(System.currentTimeMillis())
+            val midnight = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
             return JSONObject()
-                .put("id", UUID.randomUUID().toString())
-                .put("type", "drink")
-                .put("ts", iso)
-                .put("drink", "water")
-                .put("oz", oz)
+                .put("id", "day-$today")
+                .put("type", "day")
+                .put("date", today.toString())
+                .put("ts", iso(midnight))
+                .put("stress", stress)
                 .put("notes", "")
                 .put("source", "widget")
-                .put("createdAt", iso)
-                .put("updatedAt", iso)
+                .put("createdAt", now)
+                .put("updatedAt", now)
         }
 
         // Same ids, in the same order, as the web app's ABNORMALITIES and COLORS.

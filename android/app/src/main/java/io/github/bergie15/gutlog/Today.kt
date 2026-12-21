@@ -21,7 +21,8 @@ class Today(
     val count: Int,
     val lastTime: String,
     val status: Int,      // 0 nothing yet, 1 normal, 2 watch, 3 blood noted
-    val next: String
+    val next: String,
+    val stress: Int       // today's stress 1-5, 0 = not rated
 ) {
     /** "3 today · last 8:14 AM" */
     fun headline(): String =
@@ -58,11 +59,15 @@ class Today(
             val gone = Store.deletedIds(context)
             val bms = ArrayList<JSONObject>()
             val seen = HashSet<String>()
+            val dayId = "day-$today"
+            var stress = 0
             fun collect(arr: JSONArray?) {
                 if (arr == null) return
                 for (i in 0 until arr.length()) {
                     val e = arr.optJSONObject(i) ?: continue
                     val id = e.optString("id")
+                    // Later copies (the widget's queue) win over the app's stored one.
+                    if (id == dayId) { stress = e.optInt("stress", 0).coerceIn(0, 5); continue }
                     if (e.optString("type") != "bm" || id in gone || !seen.add(id)) continue
                     val day = try { Instant.parse(e.optString("ts")).atZone(zone).toLocalDate() } catch (_: Exception) { null }
                     if (day == today) bms.add(e)
@@ -83,7 +88,7 @@ class Today(
                     else -> 1
                 }
             }
-            return Today(bms.size, lastTime, status, nextLine(context, today))
+            return Today(bms.size, lastTime, status, nextLine(context, today), stress)
         }
 
         /** "Infusion in 12 days · GI visit Mon 10:15 AM" */

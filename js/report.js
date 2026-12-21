@@ -212,12 +212,9 @@
 
     const inf = m.inf && typeof m.inf === 'object' ? m.inf : null;
     const cyc = inf && inf.cyc && typeof inf.cyc === 'object' ? inf.cyc : null;
-    // Foods the patient listed, then any the app noticed that aren't already on it.
-    const cap = f => f.charAt(0).toUpperCase() + f.slice(1);
-    const mine = arr(m.foods).map(f => cap(str(f, 60).trim())).filter(Boolean).slice(0, 30);
-    const have = new Set(mine.map(f => f.toLowerCase()));
-    const noticed = arr(m.noticed).map(f => cap(str(f, 60).trim())).filter(f => f && !have.has(f.toLowerCase())).slice(0, 10);
-    const foods = mine.length + noticed.length > 0;
+    // The patient's list of foods that bother them in a flare (Flare foods tab).
+    const mine = arr(m.foods).map(f => str(f, 60).trim()).filter(Boolean).slice(0, 40);
+    const foods = mine.length > 0;
     const checks = m.checks && typeof m.checks === 'object' && num(m.checks.n) ? m.checks : null;
     const notes = str(m.notes, 4000).trim();
     const name = str(m.name, 120).trim();
@@ -279,11 +276,11 @@
         <section class="rpt-two">
           ${foods ? `<div>
             <h2>Foods that agitate symptoms in a flare</h2>
-            <ul class="rpt-foods">${mine.map(f => `<li>${esc(f)}</li>`).join('')}${noticed.map(f => `<li>${esc(f)} <span class="rpt-foot">(noticed by Gut Log)</span></li>`).join('')}</ul>
+            <ul class="rpt-foods">${mine.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
           </div>` : ''}
           ${checks ? `<div>
-            <h2>Stress &amp; sleep</h2>
-            <p>${plural(num(checks.n), 'daily check-in')}: average stress <b>${checks.stress == null ? '–' : rnd(checks.stress)}/5</b>, sleep <b>${checks.sleep == null ? '–' : rnd(checks.sleep)} h</b>, sleep quality <b>${checks.quality == null ? '–' : rnd(checks.quality)}/5</b>.</p>
+            <h2>Stress</h2>
+            <p>Rated on ${plural(num(checks.n), 'day')}: average <b>${checks.stress == null ? '–' : rnd(checks.stress)}/5</b> (1 very low, 5 very high).</p>
           </div>` : ''}
         </section>` : ''}
 

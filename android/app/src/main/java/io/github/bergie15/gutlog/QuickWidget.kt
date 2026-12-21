@@ -14,8 +14,8 @@ import android.widget.RemoteViews
 /**
  * The small home-screen log (4 x 2). Tapping a Bristol type logs it right
  * away, timed at the tap, and offers Undo for two minutes. Cramp asks how bad
- * (mild, moderate, severe); Details opens the full form in the app; Water
- * logs 8 oz. Entries are queued in [Store] like the full widget's.
+ * (mild, moderate, severe); Details opens the full form in the app.
+ * Entries are queued in [Store] like the full widget's.
  */
 class QuickWidget : AppWidgetProvider() {
 
@@ -53,11 +53,6 @@ class QuickWidget : AppWidgetProvider() {
                 d.logged(entry, context.getString(R.string.widget_cramp_logged, time))
                 d.mode = 0
             }
-            ACTION_WATER -> {
-                val entry = Draft.waterEntry(now, 8)
-                Store.addPending(context, entry)
-                d.logged(entry, context.getString(R.string.widget_water_logged, time))
-            }
             ACTION_UNDO -> BristolWidget.undo(context, d)
             ACTION_DETAILS -> {
                 d.mode = 0
@@ -80,7 +75,6 @@ class QuickWidget : AppWidgetProvider() {
         private const val ACTION_CRAMP = PREFIX + "CRAMP"
         private const val ACTION_CANCEL = PREFIX + "CANCEL"
         private const val ACTION_SEVERITY = PREFIX + "SEVERITY"
-        private const val ACTION_WATER = PREFIX + "WATER"
         private const val ACTION_UNDO = PREFIX + "UNDO"
         private const val ACTION_DETAILS = PREFIX + "DETAILS"
         private const val EXTRA_VALUE = "value"
@@ -117,7 +111,6 @@ class QuickWidget : AppWidgetProvider() {
             }
             v.setOnClickPendingIntent(R.id.q_cramp, tap(context, id, ACTION_CRAMP, 0, 100))
             v.setOnClickPendingIntent(R.id.q_details, tap(context, id, ACTION_DETAILS, 0, 101))
-            v.setOnClickPendingIntent(R.id.q_water, tap(context, id, ACTION_WATER, 8, 102))
             v.setOnClickPendingIntent(R.id.qc_mild, tap(context, id, ACTION_SEVERITY, 3, 103))
             v.setOnClickPendingIntent(R.id.qc_mod, tap(context, id, ACTION_SEVERITY, 5, 104))
             v.setOnClickPendingIntent(R.id.qc_sev, tap(context, id, ACTION_SEVERITY, 8, 105))

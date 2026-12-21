@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gut Log</title>
-  <meta name="description" content="Private, on-device tracker for bowel movements (Bristol scale), food, drinks, stress, sleep and infusions, with possible food triggers and a doctor report.">
+  <meta name="description" content="Private, on-device tracker for bowel movements (Bristol scale), cramping, stress, infusions and appointments, with a list of flare foods and a doctor report.">
   <meta name="theme-color" content="#e8f7f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1513" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,9 +37,7 @@
       </button>
       <div class="segmented log-switch hidden" id="log-switch" role="radiogroup" aria-label="What are you logging?">
         <label><input type="radio" name="logtype" value="bm" checked><span>Bowel</span></label>
-        <label><input type="radio" name="logtype" value="meal"><span>Food</span></label>
-        <label><input type="radio" name="logtype" value="drink"><span>Drink</span></label>
-        <label><input type="radio" name="logtype" value="day"><span>Check-in</span></label>
+        <label><input type="radio" name="logtype" value="day"><span>Stress</span></label>
         <label><input type="radio" name="logtype" value="cramp"><span>Cramping</span></label>
         <label><input type="radio" name="logtype" value="infusion"><span>Infusion</span></label>
         <label><input type="radio" name="logtype" value="event"><span>Event</span></label>
@@ -91,7 +89,6 @@
           <textarea id="f-notes" name="notes" rows="3" placeholder="Anything else worth remembering…"></textarea>
         </div>
 
-        <div class="card subtle before-food hidden" id="bm-before-food"></div>
 
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-save">Save entry</button>
@@ -101,94 +98,7 @@
       </form>
 
       <!-- Food -->
-      <form id="meal-form" class="log-form hidden" data-type="meal" novalidate>
-        <input type="hidden" name="id">
-
-        <div class="field">
-          <label for="f-meal-when" class="label">When did you eat?</label>
-          <div class="row">
-            <input id="f-meal-when" type="datetime-local" required>
-            <button type="button" class="btn btn-ghost btn-now" data-for="f-meal-when">Now</button>
-          </div>
-        </div>
-
-        <fieldset class="field">
-          <legend class="label">Meal</legend>
-          <div class="segmented" id="mealtype-group"></div>
-        </fieldset>
-
-        <div class="field">
-          <label for="f-food-input" class="label">What did you eat? <span class="req">add at least one</span></label>
-          <div class="row">
-            <input id="f-food-input" type="text" list="food-suggest" autocomplete="off" autocapitalize="none" enterkeyhint="done" placeholder="e.g. pizza, coffee, salad">
-            <button type="button" class="btn" id="btn-add-food">Add</button>
-          </div>
-          <datalist id="food-suggest"></datalist>
-          <div class="item-chips" id="food-items" aria-live="polite"></div>
-          <div class="frequent hidden" id="food-frequent-wrap">
-            <p class="hint">Tap to add something you've had before:</p>
-            <div class="item-chips" id="food-frequent"></div>
-          </div>
-        </div>
-
-        <fieldset class="field">
-          <legend class="label">Tags <span class="opt">auto-filled from foods — adjust as needed</span></legend>
-          <div class="chips" id="tag-group"></div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend class="label">Portion</legend>
-          <div class="segmented" id="portion-group"></div>
-        </fieldset>
-
-        <div class="field">
-          <label for="f-meal-notes" class="label">Notes <span class="opt">optional</span></label>
-          <textarea id="f-meal-notes" rows="2" placeholder="Restaurant, ingredients, how you felt…"></textarea>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-save">Save food</button>
-          <button type="button" class="btn btn-ghost btn-cancel hidden">Cancel</button>
-          <button type="button" class="btn btn-danger btn-delete hidden">Delete</button>
-        </div>
-      </form>
-
       <!-- Drink -->
-      <form id="drink-form" class="log-form hidden" data-type="drink" novalidate>
-        <input type="hidden" name="id">
-        <p class="today-fluids" id="today-fluids"></p>
-
-        <div class="field">
-          <label for="f-drink-when" class="label">When</label>
-          <div class="row">
-            <input id="f-drink-when" type="datetime-local" required>
-            <button type="button" class="btn btn-ghost btn-now" data-for="f-drink-when">Now</button>
-          </div>
-        </div>
-
-        <fieldset class="field">
-          <legend class="label">Drink</legend>
-          <div class="chips" id="drink-group"></div>
-        </fieldset>
-
-        <div class="field">
-          <label for="f-drink-oz" class="label">Amount (oz)</label>
-          <div class="segmented" id="oz-group"></div>
-          <input id="f-drink-oz" class="num-input" type="number" inputmode="decimal" min="0" max="200" step="1" value="8" aria-label="Amount in ounces">
-        </div>
-
-        <div class="field">
-          <label for="f-drink-notes" class="label">Notes <span class="opt">optional</span></label>
-          <textarea id="f-drink-notes" rows="2" placeholder="Brand, what it was mixed with…"></textarea>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-save">Save drink</button>
-          <button type="button" class="btn btn-ghost btn-cancel hidden">Cancel</button>
-          <button type="button" class="btn btn-danger btn-delete hidden">Delete</button>
-        </div>
-      </form>
-
       <!-- Cramping -->
       <form id="cramp-form" class="log-form hidden" data-type="cramp" novalidate>
         <input type="hidden" name="id">
@@ -331,35 +241,21 @@
         <div class="field">
           <label for="f-day-date" class="label">Day</label>
           <input id="f-day-date" type="date" required>
-          <p class="hint">One check-in per day. Picking a day you've already checked in loads it.</p>
+          <p class="hint">One rating per day. Picking a day you've already rated loads it.</p>
         </div>
 
         <fieldset class="field">
-          <legend class="label">Stress today</legend>
+          <legend class="label">Stress that day</legend>
           <div class="segmented" id="stress-group"></div>
         </fieldset>
 
         <div class="field">
-          <label for="f-sleep-hours" class="label">Sleep last night (hours)</label>
-          <div class="row stepper">
-            <button type="button" class="btn" data-step="-0.5" aria-label="Less sleep">−</button>
-            <input id="f-sleep-hours" class="num-input" type="number" inputmode="decimal" min="0" max="16" step="0.5" placeholder="e.g. 7">
-            <button type="button" class="btn" data-step="0.5" aria-label="More sleep">+</button>
-          </div>
-        </div>
-
-        <fieldset class="field">
-          <legend class="label">Sleep quality</legend>
-          <div class="segmented" id="sleepq-group"></div>
-        </fieldset>
-
-        <div class="field">
           <label for="f-day-notes" class="label">Notes <span class="opt">optional</span></label>
-          <textarea id="f-day-notes" rows="2" placeholder="Busy at work, travel, period, new medication…"></textarea>
+          <textarea id="f-day-notes" rows="2" placeholder="Busy at work, travel, period, poor sleep…"></textarea>
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-save">Save check-in</button>
+          <button type="submit" class="btn btn-primary btn-save">Save stress</button>
           <button type="button" class="btn btn-ghost btn-cancel hidden">Cancel</button>
           <button type="button" class="btn btn-danger btn-delete hidden">Delete</button>
         </div>
@@ -390,9 +286,7 @@
         <div class="segmented compact history-filter" id="history-filter" role="radiogroup" aria-label="Show">
         <label><input type="radio" name="hfilter" value="all" checked><span>All</span></label>
         <label><input type="radio" name="hfilter" value="bm"><span>Bowel</span></label>
-        <label><input type="radio" name="hfilter" value="meal"><span>Food</span></label>
-        <label><input type="radio" name="hfilter" value="drink"><span>Drinks</span></label>
-        <label><input type="radio" name="hfilter" value="day"><span>Check-ins</span></label>
+        <label><input type="radio" name="hfilter" value="day"><span>Stress</span></label>
         <label><input type="radio" name="hfilter" value="cramp"><span>Cramping</span></label>
         <label><input type="radio" name="hfilter" value="infusion"><span>Infusions</span></label>
       </div>
@@ -411,15 +305,29 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Doctor report
         </button>
       </div>
-      <div class="segmented compact view-mode" id="ins-mode" role="radiogroup" aria-label="Section">
-        <label><input type="radio" name="insmode" value="overview" checked><span>Overview</span></label>
-        <label><input type="radio" name="insmode" value="triggers"><span>Food triggers</span></label>
+      <div class="segmented compact" id="range-group" role="radiogroup" aria-label="Time range"></div>
+      <div id="insights"></div>
+    </section>
+
+    <!-- FLARE FOODS -->
+    <section id="view-foods" class="view hidden" aria-labelledby="foods-title">
+      <h2 id="foods-title" class="view-title">Flare foods</h2>
+      <p class="muted foods-intro">Foods that bother you during a flare. The list prints on your doctor report.</p>
+      <form class="card foods-add" id="foods-form" novalidate>
+        <label for="f-food-new" class="label">Add a food</label>
+        <div class="row">
+          <input id="f-food-new" type="text" autocomplete="off" placeholder="e.g. popcorn, or several: dairy, coffee" maxlength="200">
+          <button type="submit" class="btn btn-primary">Add</button>
+        </div>
+      </form>
+      <div class="card">
+        <ul class="foods-list" id="foods-list"></ul>
       </div>
-      <div id="ins-overview">
-        <div class="segmented compact" id="range-group" role="radiogroup" aria-label="Time range"></div>
-        <div id="insights"></div>
+      <div class="card subtle" id="foods-ideas-card">
+        <h3>Common ones</h3>
+        <p class="hint">Foods many people with Crohn's find hard during a flare. Tap to add any that apply to you.</p>
+        <div class="row-actions" id="foods-ideas"></div>
       </div>
-      <div id="triggers" class="hidden"></div>
     </section>
 
     <!-- DOCTOR REPORT -->
@@ -434,8 +342,6 @@
       <div class="card no-print report-notes-card">
         <label for="f-report-name" class="label">Your name <span class="opt">optional, shown on the report</span></label>
         <input id="f-report-name" type="text" autocomplete="name" placeholder="e.g. Sam Rivera">
-        <label for="f-report-foods" class="label" style="margin-top:14px">Foods that bother you in a flare <span class="opt">comma-separated, printed on the report</span></label>
-        <textarea id="f-report-foods" rows="2" placeholder="e.g. dairy, popcorn, spicy food, raw salad, coffee"></textarea>
         <label for="f-report-notes" class="label" style="margin-top:14px">Questions &amp; notes for your doctor <span class="opt">printed on the report</span></label>
         <textarea id="f-report-notes" rows="3" placeholder="e.g. Is the blood worth a scope? Can I change my medication timing? New joint pain since October."></textarea>
       </div>
@@ -498,16 +404,6 @@
       </div>
 
       <div class="card">
-        <h3>Food reaction window</h3>
-        <p>Bowel movements this many hours after eating are linked to that food on the Triggers tab. 2–24 hours covers most food reactions; reactions in the first hour or two are usually the gut emptying from earlier meals.</p>
-        <div class="row window-row">
-          <label>From <input id="f-win-start" class="num-input" type="number" inputmode="numeric" min="0" max="71" step="1"> h</label>
-          <label>to <input id="f-win-end" class="num-input" type="number" inputmode="numeric" min="1" max="72" step="1"> h</label>
-          <button class="btn" id="btn-win-reset" type="button">Reset</button>
-        </div>
-      </div>
-
-      <div class="card">
         <h3>Appearance</h3>
         <div class="segmented" id="theme-group"></div>
       </div>
@@ -540,6 +436,9 @@
     </button>
     <button data-view="insights" class="tab">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-8"/><path d="M4 21h16"/></svg><span>Insights</span>
+    </button>
+    <button data-view="foods" class="tab">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1-4 3.5-4 7v3h4"/></svg><span>Flare foods</span>
     </button>
   </nav>
 

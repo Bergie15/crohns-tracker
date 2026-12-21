@@ -266,7 +266,7 @@ details.table-view th, details.table-view td { text-align: left; padding: 4px 6p
 /* Tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(3, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   background: var(--surface); border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -792,3 +792,28 @@ body[data-view="today"] .fab, body[data-view="calendar"] .fab, body[data-view="i
 .backup-pass input { flex: 1; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .report-actions .btn-primary { flex: 1 1 100%; }
 .report-actions .hint { flex-basis: 100%; margin: 2px 2px 0; }
+
+/* Stress slider (Today) */
+.stress-card { padding: 14px 16px; }
+.stress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.stress-head .label { margin: 0; }
+.stress-head output { font-weight: 700; color: var(--text); }
+.stress-card.unset .stress-head output { color: var(--text-3); font-weight: 500; font-size: .9rem; }
+.stress-card input[type="range"] { width: 100%; margin: 10px 0 2px; accent-color: var(--violet); height: 32px; }
+.stress-card.unset input[type="range"] { accent-color: var(--text-3); opacity: .7; }
+.stress-ends { display: flex; justify-content: space-between; font-size: .75rem; color: var(--text-3); }
+.stress-row .quick-btn { font-size: .85rem; min-width: 0; padding: 0 4px; }
+.quick-btn.on { background: var(--accent); color: var(--accent-ink); }
+
+/* Flare foods tab */
+.foods-intro { margin: -6px 2px 14px; }
+.foods-add .row { display: flex; gap: 8px; }
+.foods-add input { flex: 1; min-width: 0; }
+.foods-list { list-style: none; margin: 0; padding: 0; }
+.foods-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 6px 4px; border-top: 1px solid var(--grid); font-size: 1rem; }
+.foods-list li:first-child { border-top: 0; }
+.foods-list .icon-btn.plain { width: 40px; height: 40px; color: var(--text-3); }
+.foods-list .empty-row { color: var(--text-3); padding: 10px 4px; }
+#foods-ideas { flex-wrap: wrap; }
+@media (max-width: 380px) { .tab { font-size: .66rem; } }
+.foods-add .btn { flex: none; width: auto; padding: 0 22px; }
