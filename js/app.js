@@ -2599,18 +2599,10 @@
 
 
   // The report itself is drawn by js/report.js (GutLogReport) from a plain
-  // data model built here, so the same model can travel in a share link.
+  // data model built here.
 
   const NOTES_KEY = 'gutlog.reportNotes';
   const NAME_KEY = 'gutlog.reportName';
-  const SHARE_PUBLIC = 'https://bergie15.github.io/crohns-tracker/share.html';
-  const EXPIRY_KEY = 'gutlog.shareExpiryDays';
-  // 0 = never. The date travels inside the (encrypted) report, and the viewer
-  // refuses to show the report after it: a courtesy lock, since anyone with the
-  // link and passcode technically holds the data.
-  const SHARE_EXPIRY = [1, 2, 3, 4, 5, 6, 7].map(d => ({ id: d, label: d === 1 ? '1 day' : `${d} days` }));
-  const shareExpiryDays = () => { const v = Number(pref(EXPIRY_KEY) || 7); return SHARE_EXPIRY.some(o => o.id === v) ? v : 7; };
-
   // Buckets for `days` days ending `endOffset` days before today.
   function periodBuckets(days, endOffset = 0) {
     const end = startOfDay(new Date()); end.setDate(end.getDate() - endOffset);
@@ -2648,6 +2640,7 @@
       accidents: items.filter(e => e.urgency === 3).length,
       night: items.filter(e => new Date(e.ts).getHours() < 6).length,
       nightDays: daysWith(e => new Date(e.ts).getHours() < 6),
+      tod: [[6, 12], [12, 18], [18, 24], [0, 6]].map(([from, to]) => items.filter(e => { const h = new Date(e.ts).getHours(); return h >= from && h < to; }).length),
       avgPain: r2(n ? items.reduce((s, e) => s + (e.pain || 0), 0) / n : 0),
       severeDays: daysWith(e => (e.pain || 0) >= 7),
       mucus: items.filter(has('mucus')).length,
@@ -2758,86 +2751,46 @@
     $('#f-report-notes').value = pref(NOTES_KEY);
     $('#f-report-name').value = pref(NAME_KEY);
     $('#report').innerHTML = reportHtml();
-    $('#share-expiry-group').innerHTML = radios('shareExpiry', SHARE_EXPIRY, shareExpiryDays());
-    resetShareResult();
   }
 
-  function saveReportFile() {
-    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowel symptom summary</title><style>body{margin:24px auto;padding:0 12px;background:#fff}${GutLogReport.CSS}.rpt details>*{display:block}</style></head><body>${reportHtml({ openDetails: true })}</body></html>`;
-    download(`gut-log-report-${dayKey(new Date())}.html`, html, 'text/html');
-  }
+  // ---------- Save as PDF ----------
+  //
+  // The report as a stand-alone, letter-size page with the period and page
+  // numbers in the footer. In the Android app it goes to Android's print
+  // screen; in a browser, to the browser's print dialog. Either way, choose
+  // "Save as PDF".
 
-  // ---------- Share link ----------
-
-  function shareBase() {
-    // The Android app runs from a private address, so it links to the public site.
-    if (/^https?:$/.test(location.protocol) && location.hostname !== 'appassets.androidplatform.net') {
-      return new URL('share.html', location.href).href.split('#')[0];
-    }
-    return SHARE_PUBLIC;
-  }
-
-  function resetShareResult() {
-    $('#share-result').classList.add('hidden');
-    $('#f-share-link').value = '';
-    if (!$('#f-share-pass').value) $('#f-share-pass').value = GutLogReport.suggestPasscode();
-  }
-
-  async function createShareLink() {
+  function reportDocument() {
     const m = reportModel();
-    if (m.empty) { toast(m.empty); return; }
-    const usePass = $('#f-share-protect').checked;
-    const pass = $('#f-share-pass').value.trim();
-    if (usePass && pass.replace(/[\s-]/g, '').length < 10) { toast('Use a passcode of at least 10 characters, or tap New code.'); $('#f-share-pass').focus(); return; }
-    const btn = $('#btn-share-create');
-    btn.disabled = true;
-    btn.textContent = 'Creating link…';
-    const days = shareExpiryDays();
-    const now = Date.now();
-    m.shared = now;
-    m.exp = days ? endOfDayAfter(now, days) : null;
-    try {
-      const link = `${shareBase()}#${await GutLogReport.encode(m, usePass ? pass : '')}`;
-      $('#f-share-link').value = link;
-      const expires = m.exp ? `Expires ${esc(new Date(m.exp).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))}.` : 'Never expires.';
-      $('#share-pass-note').innerHTML = (usePass
-        ? `Tell your doctor the passcode separately (in person or by phone): <b>${esc(pass)}</b>`
-        : 'Anyone with this link can see the report.') + ` ${expires}`;
-      $('#share-result').classList.remove('hidden');
-      $('#btn-share-send').classList.toggle('hidden', !(NATIVE && NATIVE.shareText) && !navigator.share);
-    } catch (e) {
-      console.error(e);
-      toast('Couldn’t create the link on this device.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Create link';
-    }
+    if (m.empty) return null;
+    const fmt = k => dateFromKey(k).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    const period = `${fmt(m.from)} – ${fmt(addDaysKey(m.from, m.days - 1))}`;
+    const title = `Bowel symptom summary ${m.gen}`;
+    const page = `@page { size: letter; margin: 14mm 12mm 16mm;
+      @bottom-left { content: "Gut Log · ${period}"; font: 9px system-ui, sans-serif; color: #6f818b; }
+      @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px system-ui, sans-serif; color: #6f818b; } }`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>${page} html { -webkit-print-color-adjust: exact; print-color-adjust: exact; } body { margin: 0; background: #fff; }
+      ${GutLogReport.CSS} .rpt { border: 0; padding: 0; max-width: none; } .rpt details > * { display: block; } .rpt summary { list-style: none; }</style>
+      </head><body>${GutLogReport.render(m, { openDetails: true })}</body></html>`;
+    return { html, title };
   }
 
-  // The end of the day `days` days from now, so "7 days" covers a full week.
-  function endOfDayAfter(ms, days) {
-    const d = new Date(ms);
-    d.setDate(d.getDate() + days);
-    d.setHours(23, 59, 59, 999);
-    return d.getTime();
-  }
-
-  async function copyShareLink() {
-    const input = $('#f-share-link');
-    try {
-      await navigator.clipboard.writeText(input.value);
-    } catch (e) {
-      input.select();
-      document.execCommand('copy');
-    }
-    toast('Link copied');
-  }
-
-  function sendShareLink() {
-    const link = $('#f-share-link').value;
-    const text = `My bowel symptom summary: ${link}`;
-    if (NATIVE && NATIVE.shareText) NATIVE.shareText(text);
-    else if (navigator.share) navigator.share({ title: 'Bowel symptom summary', text: 'My bowel symptom summary', url: link }).catch(() => {});
+  function savePdf() {
+    const doc = reportDocument();
+    if (!doc) { toast('Nothing to report yet.'); return; }
+    if (NATIVE && NATIVE.printHtml) { NATIVE.printHtml(doc.html, doc.title); return; }
+    const old = $('#print-frame');
+    if (old) old.remove();
+    const frame = document.createElement('iframe');
+    frame.id = 'print-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    frame.onload = () => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); }
+    };
+    frame.srcdoc = doc.html;
+    document.body.appendChild(frame);
   }
 
   // ---------- Sample data (for trying the app out) ----------
@@ -2934,7 +2887,7 @@
   // The user picks a file once (Google Drive works: the Drive app uploads it).
   // After that the app overwrites it a little after each save, and on opening
   // when the last backup is more than a day old. Optionally the file is locked
-  // with a passcode, using the same encryption as share links.
+  // with a passcode (PBKDF2-SHA-256 and AES-256-GCM, from js/report.js).
 
   const BACKUP_KEY = 'gutlog.backup';
   const BACKUP_FILE = 'gut-log-backup.json';
@@ -3389,26 +3342,11 @@
     [['#f-report-notes', NOTES_KEY], ['#f-report-name', NAME_KEY]].forEach(([sel, key]) => {
       $(sel).addEventListener('input', ev => {
         try { localStorage.setItem(key, ev.target.value); } catch (e) { /* ignore */ }
-        resetShareResult();
         clearTimeout(reportTimer);
         reportTimer = setTimeout(() => { $('#report').innerHTML = reportHtml(); }, 400);
       });
     });
-    $('#f-share-protect').addEventListener('change', ev => {
-      $('#share-pass-row').classList.toggle('hidden', !ev.target.checked);
-      resetShareResult();
-    });
-    $('#f-share-pass').addEventListener('input', () => $('#share-result').classList.add('hidden'));
-    $('#btn-share-new-pass').addEventListener('click', () => { $('#f-share-pass').value = GutLogReport.suggestPasscode(); resetShareResult(); });
-    $('#btn-share-create').addEventListener('click', createShareLink);
-    $('#share-expiry-group').addEventListener('change', ev => {
-      try { localStorage.setItem(EXPIRY_KEY, ev.target.value); } catch (e) { /* ignore */ }
-      resetShareResult();
-    });
-    $('#btn-share-copy').addEventListener('click', copyShareLink);
-    $('#btn-share-send').addEventListener('click', sendShareLink);
-    $('#btn-report-print').addEventListener('click', () => window.print());
-    $('#btn-report-save').addEventListener('click', saveReportFile);
+    $('#btn-report-pdf').addEventListener('click', savePdf);
     $('#btn-sample').addEventListener('click', toggleSample);
     // Charts inside a folded section are drawn when it opens.
     $('#insights').addEventListener('toggle', drawCharts, true);

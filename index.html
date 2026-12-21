@@ -439,31 +439,8 @@
       </div>
       <div id="report"></div>
       <div class="report-actions no-print">
-        <button type="button" class="btn btn-primary" id="btn-report-print">Print / save as PDF</button>
-        <button type="button" class="btn" id="btn-report-save">Save report file</button>
-      </div>
-
-      <div class="card no-print share-card">
-        <h3>Share with your doctor</h3>
-        <p>Make a link to this report that opens in any browser. The report is stored inside the link itself, so nothing is uploaded. It's a snapshot: make a new link when you want to show newer data.</p>
-        <label class="check-row"><input type="checkbox" id="f-share-protect" checked> Protect with a passcode</label>
-        <div class="row share-pass-row" id="share-pass-row">
-          <input id="f-share-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Passcode">
-          <button type="button" class="btn btn-ghost" id="btn-share-new-pass">New code</button>
-        </div>
-        <fieldset class="share-expiry">
-          <legend class="label">Link expires after</legend>
-          <div class="segmented compact" id="share-expiry-group"></div>
-        </fieldset>
-        <button type="button" class="btn btn-primary" id="btn-share-create">Create link</button>
-        <div class="share-result hidden" id="share-result" aria-live="polite">
-          <input id="f-share-link" type="text" readonly aria-label="Share link">
-          <div class="row">
-            <button type="button" class="btn" id="btn-share-copy">Copy link</button>
-            <button type="button" class="btn hidden" id="btn-share-send">Share…</button>
-          </div>
-          <p class="hint" id="share-pass-note"></p>
-        </div>
+        <button type="button" class="btn btn-primary" id="btn-report-pdf">Save as PDF</button>
+        <p class="hint">Opens the print screen. Choose <b>Save as PDF</b>, save it to Downloads or Drive, then email it, text it or upload it to your patient portal. Nothing is uploaded by Gut Log.</p>
       </div>
     </section>
 

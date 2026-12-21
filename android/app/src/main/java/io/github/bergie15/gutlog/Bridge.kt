@@ -48,10 +48,10 @@ class Bridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.saveFile(name, mime, content) }
     }
 
-    /** Open the phone's share sheet with some text (e.g. a report link). */
+    /** Open Android's print screen for a page (the doctor report); it can save a PDF. */
     @JavascriptInterface
-    fun shareText(text: String) {
-        activity.runOnUiThread { activity.shareText(text) }
+    fun printHtml(html: String, title: String) {
+        activity.runOnUiThread { activity.printHtml(html, title) }
     }
 
     // --- Automatic backup ---

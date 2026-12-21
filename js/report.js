@@ -1,21 +1,16 @@
 /*
- * Doctor report: rendering and share links.
+ * Doctor report rendering, plus the passcode encryption used for locked backups.
  *
- * Used by the app (js/app.js) and by the shared-report viewer (share.html).
  * The report is described by a plain data "model" (numbers, dates and a few
  * strings) built in app.js. render() turns a model into HTML, escaping every
- * string, so a share link can only ever carry data, never markup or code.
+ * string. The app prints it (or saves it as a PDF) from a stand-alone page.
  *
- * Share links put the model in the URL fragment (after #), which browsers
- * never send to the server:
- *   #r=1z.<data>                        deflate-compressed JSON
- *   #r=1ze.<rounds>.<salt>.<iv>.<data>  the same, encrypted with a passcode
- *                                       (PBKDF2-SHA-256 → AES-256-GCM;
- *                                       rounds in base 36)
+ * encode()/decodeData() turn any JSON value into text and back:
+ *   r=1z.<data>                        deflate-compressed JSON
+ *   r=1ze.<rounds>.<salt>.<iv>.<data>  the same, encrypted with a passcode
+ *                                      (PBKDF2-SHA-256 → AES-256-GCM;
+ *                                      rounds in base 36)
  * A "j" instead of "z" means the JSON wasn't compressed.
- *
- * Share links add `shared` and `exp` (epoch ms) to the model; the viewer
- * (js/share.js) won't show a report after its `exp`.
  */
 (function () {
   'use strict';
@@ -79,6 +74,8 @@
   const rate = n => (num(n) > 0 && rnd(n) === 0 ? '<1' : String(rnd(n)));
   const rateWords = n => (rate(n) === '<1' ? 'less than 1' : rate(n));
   const perDayPhrase = n => (rate(n) === '<1' ? 'less than 1 a day' : `about ${rnd(n)} a day`);
+  // Parts of the day for the time-of-day section (same order as the model's c.tod).
+  const TOD = [['Morning', '6 am–12 pm'], ['Afternoon', '12–6 pm'], ['Evening', '6 pm–12 am'], ['Night', '12–6 am']];
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   function dateFromKey(k) {
     const [y, m, d] = k.split('-').map(Number);
@@ -174,10 +171,22 @@
     const glance = [
       `<b>${rate(c.perDay) === '<1' ? 'Less than 1 bowel movement' : `About ${plural(rnd(c.perDay), 'bowel movement')}`} a day</b> (${num(c.n)} in ${D} days)${trend(c.perDay, p.perDay)}.`,
       `<b>${looseN} ${looseN === 1 ? 'was' : 'were'} liquid or very soft</b> (Bristol 6–7, ${Math.round(100 * num(c.looseShare))}%), ${perDayPhrase(c.loosePerDay)}${trend(c.loosePerDay, p.loosePerDay)}.`,
-      num(c.bloodDays) ? `<b>Blood on ${num(c.bloodDays)} of ${D} days</b> (${plural(num(c.bloodTimes), 'time')})${isKey(m.lastBlood) ? `, most recently ${esc(dateFmt(m.lastBlood))}` : ''}${hasPrev ? ` (previous period: ${plural(num(p.bloodDays), 'day')})` : ''}.` : 'No blood recorded.',
       `Urgency with <b>${num(c.urgent)} of ${num(c.n)}</b> bowel movements${num(c.accidents) ? `, <b>${plural(num(c.accidents), 'accident')}</b>` : ''}${num(c.night) ? `; <b>${plural(num(c.night), 'bowel movement')} at night</b> (midnight–6 am) on ${plural(num(c.nightDays), 'night')}` : '; none at night'}.`,
-      `Abdominal pain averaged <b>${rnd(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain, v => String(rnd(v)))}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`
+      `Abdominal pain averaged <b>${rnd(c.avgPain)}/10</b>${trend(c.avgPain, p.avgPain, v => String(rnd(v)))}${num(c.severeDays) ? `, reaching 7+ on ${plural(num(c.severeDays), 'day')}` : ''}.`,
+      num(c.bloodDays) ? `<b>Blood on ${num(c.bloodDays)} of ${D} days</b> (${plural(num(c.bloodTimes), 'time')})${isKey(m.lastBlood) ? `, most recently ${esc(dateFmt(m.lastBlood))}` : ''}${hasPrev ? ` (previous period: ${plural(num(p.bloodDays), 'day')})` : ''}.` : 'No blood recorded.',
+      num(c.mucus) ? `<b>Mucus with ${plural(num(c.mucus), 'bowel movement')}</b>${hasPrev ? ` (previous period: ${num(p.mucus)})` : ''}.` : 'No mucus recorded.'
     ];
+    const infM = m.inf && typeof m.inf === 'object' ? m.inf : null;
+    if (infM && isKey(infM.last)) {
+      const ago = isKey(m.gen) ? Math.round((dateFromKey(m.gen) - dateFromKey(infM.last)) / 86400000) : null;
+      glance.push(`Last infusion: <b>${esc(str(infM.name, 80))} on ${esc(dateFmt(infM.last))}</b>${ago != null && ago >= 0 ? ` (${ago === 0 ? 'today' : plural(ago, 'day') + ' ago'})` : ''}${isKey(infM.due) ? `; next due ${esc(dateFmt(infM.due))}` : ''}.`);
+    }
+    const tod = arr(c.tod).map(num);
+    const todN = tod.reduce((a, b) => a + b, 0);
+    if (todN) {
+      const top = tod.indexOf(Math.max(...tod));
+      glance.push(`Most bowel movements were in the <b>${TOD[top][0].toLowerCase()}</b> (${TOD[top][1]}): ${Math.round(100 * tod[top] / todN)}%.`);
+    }
     if (num(c.cramps)) {
       glance.push(`<b>Cramping on ${num(c.crampDays)} of ${D} days</b> (${plural(num(c.cramps), 'episode')}), average severity ${rnd(c.crampAvg)}/10${hasPrev ? ` (previous period: ${plural(num(p.cramps), 'episode')})` : ''}.`);
     }
@@ -191,14 +200,14 @@
       ['Bowel movements per day', 'perDay', 1],
       ['Liquid / very soft (Bristol 6–7) per day', 'loosePerDay', 1],
       ...(anyGas ? [['Gas only, no stool (counted above)', 'gas', 0]] : []),
-      ['Days with blood', 'bloodDays', 0],
       ['Urgent bowel movements', 'urgent', 0],
       ['Accidents (couldn\'t wait)', 'accidents', 0],
-      ['Night-time bowel movements (12–6 am)', 'night', 0],
       ['Average abdominal pain (0–10)', 'avgPain', 1],
       ['Days with severe pain (7+)', 'severeDays', 0],
-      ...(anyCramp ? [['Cramping episodes', 'cramps', 0], ['Days with cramping', 'crampDays', 0], ['Average cramping severity (0–10)', 'crampAvg', 1]] : []),
-      ['Mucus', 'mucus', 0]
+      ['Days with blood', 'bloodDays', 0],
+      ['Bowel movements with mucus', 'mucus', 0],
+      ['Night-time bowel movements (12–6 am)', 'night', 0],
+      ...(anyCramp ? [['Cramping episodes', 'cramps', 0], ['Days with cramping', 'crampDays', 0], ['Average cramping severity (0–10)', 'crampAvg', 1]] : [])
     ];
     const val = (o, k, d) => (d ? rate(o[k]) : String(rnd(o[k])));
 
@@ -256,6 +265,18 @@
           <div class="fig">${dailyChart(m)}</div>
           <div class="rpt-legend"><span><i style="background:var(--r-loose)"></i>Liquid / very soft (6–7)</span><span><i style="background:var(--r-formed)"></i>Other</span><span><i style="background:var(--r-blood);border-radius:50%"></i>Blood that day</span>${showInfLegend ? '<span><i style="background:var(--r-inf)"></i>▼ Infusion</span>' : ''}</div>
         </section>
+
+        ${todN ? `<section>
+          <h2>Time of day</h2>
+          <div class="rpt-scroll"><table>
+            <thead><tr><th>Part of the day</th><th class="n">Last ${D} days</th>${hasPrev ? `<th class="n">Previous ${PD < range ? PD + ' logged' : PD}</th>` : ''}</tr></thead>
+            <tbody>${TOD.map(([name, hours], i) => {
+              const pt = arr(p.tod).map(num), pn = pt.reduce((a, b) => a + b, 0);
+              const cell = (v, n) => `${v} <span class="rpt-foot">(${n ? Math.round(100 * v / n) : 0}%)</span>`;
+              return `<tr><td>${name} <span class="rpt-foot">${hours}</span></td><td class="n"><b>${cell(tod[i], todN)}</b></td>${hasPrev ? `<td class="n">${cell(pt[i] || 0, pn)}</td>` : ''}</tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </section>` : ''}
 
         <section class="rpt-two">
           <div>
@@ -371,8 +392,6 @@
     return { compressed: m[1] === 'z', encrypted: !!m[2], parts };
   }
 
-  const needsPasscode = fragment => { const p = parse(fragment); return !!(p && p.encrypted); };
-
   // Fragment → whatever was encoded (a report, or a backup of the whole log).
   // Throws Error('format' | 'passcode' | 'browser').
   async function decodeData(fragment, passcode) {
@@ -400,13 +419,6 @@
     try { return JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('format'); }
   }
 
-  // Fragment → report model.
-  async function decode(fragment, passcode) {
-    const model = await decodeData(fragment, passcode);
-    if (!model || typeof model !== 'object' || model.v !== 1) throw new Error('format');
-    return model;
-  }
-
   // A passcode that's easy to read out: xxxx-xxxx-xxxx (about 59 bits) without
   // look-alike characters. Bytes that would bias the choice are thrown away.
   function suggestPasscode() {
@@ -420,5 +432,5 @@
     return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
   }
 
-  window.GutLogReport = { CSS, render, encode, decode, decodeData, needsPasscode, suggestPasscode };
+  window.GutLogReport = { CSS, render, encode, decodeData, suggestPasscode };
 })();

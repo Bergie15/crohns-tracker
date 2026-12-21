@@ -2,9 +2,12 @@ package io.github.bergie15.gutlog
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -29,6 +32,7 @@ class MainActivity : Activity() {
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: String? = null
+    private var printPage: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,16 +161,27 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Called from JS: share text through the phone's share sheet. */
-    fun shareText(text: String) {
-        val send = Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, text)
-        try {
-            startActivity(Intent.createChooser(send, "Share report link"))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "No app available to share with", Toast.LENGTH_LONG).show()
+    /**
+     * Called from JS: print a stand-alone page (the doctor report) through
+     * Android's print screen, where "Save as PDF" makes a PDF file. The page
+     * is loaded into its own WebView, which must stay alive until printing ends.
+     */
+    fun printHtml(html: String, title: String) {
+        val name = title.ifBlank { "Bowel symptom summary" }
+        val page = WebView(this)
+        page.settings.javaScriptEnabled = false
+        page.webViewClient = object : WebViewClient() {
+            private var started = false
+            override fun onPageFinished(view: WebView, url: String) {
+                if (started) return
+                started = true
+                val printer = getSystemService(Context.PRINT_SERVICE) as PrintManager
+                val attrs = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.NA_LETTER).build()
+                printer.print(name, view.createPrintDocumentAdapter(name), attrs)
+            }
         }
+        printPage = page
+        page.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     }
 
     /** Called from JS after a widget quick log: back to the home screen. */
