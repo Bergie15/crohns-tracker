@@ -312,7 +312,13 @@
     <!-- FLARE FOODS -->
     <section id="view-foods" class="view hidden" aria-labelledby="foods-title">
       <h2 id="foods-title" class="view-title">Flare foods</h2>
-      <p class="muted foods-intro">Foods that bother you during a flare. The list prints on your doctor report.</p>
+      <p class="muted foods-intro">Check a food before you eat it, plan holiday meals, and keep your own list for your doctor.</p>
+      <div class="card foods-check">
+        <label for="f-food-check" class="label">Check a food</label>
+        <input id="f-food-check" type="search" autocomplete="off" placeholder="e.g. eggnog, rice, salad" maxlength="60" enterkeyhint="search">
+        <ul class="foods-list food-check-results" id="food-check-results" aria-live="polite"></ul>
+      </div>
+      <h3 class="foods-sub">Your flare list</h3>
       <form class="card foods-add" id="foods-form" novalidate>
         <label for="f-food-new" class="label">Add a food</label>
         <div class="row">
@@ -324,10 +330,13 @@
         <ul class="foods-list" id="foods-list"></ul>
       </div>
       <div class="card subtle" id="foods-ideas-card">
-        <h3>Common trigger foods</h3>
-        <p class="hint">Foods many people with Crohn's find hard during a flare, with holiday meals grouped so you can plan ahead. Everyone is different, so tap to add only the ones that bother you.</p>
+        <h3>Meal guide</h3>
+        <p class="hint">Common advice for people with Crohn's during a flare. Everyone is different, so check with your doctor or dietitian, and tap a food to add it to your list if it bothers you.</p>
         <div class="seg-pills" id="foods-groups" role="group" aria-label="Food group"></div>
+        <h4 class="foods-col hold">Hold off in a flare</h4>
         <div class="food-ideas" id="foods-ideas"></div>
+        <h4 class="foods-col ok">Usually easier</h4>
+        <div class="food-ideas" id="foods-easier"></div>
       </div>
     </section>
 

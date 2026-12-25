@@ -2001,6 +2001,68 @@
   // grouped so holiday meals are easy to plan around. Each has a short reason.
   // `month`/`day` mark when a holiday group is suggested first (the group
   // opens automatically from 3 weeks before until the day after).
+  // Gentler picks for each group: low in fiber, fat and spice (the usual
+  // low-residue advice during a flare).
+  const EASY_COOKOUT = [['Grilled chicken breast', 'lean'], ['Turkey burger on a white bun', 'lean, low fiber'],
+    ['Plain potatoes, no skin', 'low fiber'], ['Pasta salad, light dressing', 'low fiber'], ['Seedless melon', 'soft fruit'],
+    ['Water or sports drink', 'hydration']];
+  const EASIER = {
+    everyday: [['White rice', 'low fiber'], ['White bread or toast', 'low fiber'], ['Plain pasta', 'low fiber'],
+      ['Eggs', 'gentle protein'], ['Baked chicken, turkey or fish', 'lean'], ['Bananas', 'soft fruit'],
+      ['Applesauce', 'no skin'], ['Cooked, peeled carrots', 'soft vegetable'], ['Potatoes, no skin', 'low fiber'],
+      ['Oatmeal', 'soluble fiber'], ['Smooth peanut butter', 'no chunks'], ['Lactose-free milk', 'no lactose'],
+      ['Broth or clear soup', 'hydration'], ['Canned peaches or pears', 'soft, peeled']],
+    thanksgiving: [['White-meat turkey, no skin', 'lean'], ['Plain mashed potatoes', 'low fiber'], ['Plain dinner roll', 'low fiber'],
+      ['Cooked carrots', 'soft vegetable'], ['Roasted squash', 'soft vegetable'], ['Cranberry jelly, smooth', 'no skins'],
+      ['Angel food cake', 'low fat']],
+    christmas: [['Roast turkey or chicken', 'lean'], ['Baked fish', 'lean'], ['White rice or plain potatoes', 'low fiber'],
+      ['Peeled roasted carrots', 'soft vegetable'], ['Plain dinner roll', 'low fiber'], ['Angel food cake', 'low fat'],
+      ['Sparkling water with cranberry', 'no alcohol']],
+    newyear: [['Shrimp cocktail', 'lean'], ['Chicken skewers', 'lean'], ['Pretzels or crackers', 'low fiber'],
+      ['Mocktail or sparkling water', 'no alcohol'], ['White rice', 'low fiber']],
+    superbowl: [['Baked chicken tenders', 'not fried'], ['Pretzels', 'low fat'], ['Sliders on white buns', 'low fiber'],
+      ['Crackers with turkey', 'lean'], ['Mild dips, small portion', 'less spice']],
+    valentines: [['Grilled fish', 'lean'], ['Plain pasta or risotto', 'low fiber'], ['Sorbet', 'no dairy'],
+      ['Angel food cake', 'low fat'], ['Mocktail', 'no alcohol']],
+    stpatricks: [['Boiled potatoes, no skin', 'low fiber'], ['Cooked carrots', 'soft vegetable'], ['Lean roast beef', 'leaner'],
+      ['White bread', 'low fiber']],
+    easter: [['Roast turkey or chicken', 'lean'], ['Plain eggs', 'gentle protein'], ['Mashed potatoes', 'low fiber'],
+      ['Cooked carrots', 'soft vegetable'], ['Plain rolls', 'low fiber'], ['Angel food cake', 'low fat']],
+    cinco: [['Plain white rice', 'low fiber'], ['Grilled chicken', 'lean'], ['Soft flour tortillas', 'low fiber'],
+      ['Mild, no-spice fillings', 'less spice'], ['Mocktail', 'no alcohol']],
+    memorial: EASY_COOKOUT, july4: EASY_COOKOUT, labor: EASY_COOKOUT,
+    halloween: [['Pretzels', 'low fat'], ['Plain marshmallows', 'low fat'], ['A few regular candies, not sugar-free', 'no sugar alcohols']],
+    birthday: [['Angel food cake', 'low fat'], ['Sorbet', 'no dairy'], ['Plain pasta', 'low fiber'], ['Grilled chicken', 'lean'],
+      ['Sparkling water', 'no alcohol']]
+  };
+  let foodQuery = '';
+
+  // Look a food up across every group and the person's own list.
+  function checkFood(q) {
+    const norm = s => s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nq = norm(q);
+    if (nq.length < 2) return [];
+    const words = nq.split(' ').filter(w => w.length > 2);
+    const hit = name => { const n = norm(name); return n.includes(nq) || (words.length && words.every(w => n.includes(w.replace(/s$/, '')))); };
+    const out = new Map();
+    flareFoods().forEach(f => { if (hit(f)) out.set(f.toLowerCase(), { name: f, kind: 'mine', why: 'on your flare list' }); });
+    FLARE_GROUPS.forEach(g => {
+      g.foods.forEach(([f, why]) => { const k = f.toLowerCase(); if (hit(f) && !out.has(k)) out.set(k, { name: f, kind: 'hold', why, group: g.label }); });
+      (EASIER[g.id] || []).forEach(([f, why]) => { const k = f.toLowerCase(); if (hit(f) && !out.has(k)) out.set(k, { name: f, kind: 'ok', why, group: g.label }); });
+    });
+    return [...out.values()].slice(0, 10);
+  }
+
+  function renderFoodCheck() {
+    const box = $('#food-check-results');
+    if (!foodQuery.trim()) { box.innerHTML = ''; return; }
+    const res = checkFood(foodQuery);
+    const TAG = { mine: ['Your list', 'bad'], hold: ['Hold off in a flare', 'warn'], ok: ['Usually easier', 'good'] };
+    box.innerHTML = res.length
+      ? res.map(r => `<li><div><strong>${esc(r.name)}</strong><span class="food-idea-why">${esc(r.why)}${r.group && r.group !== 'Everyday' ? ' · ' + esc(r.group) : ''}</span></div><span class="food-tag ${TAG[r.kind][1]}">${TAG[r.kind][0]}</span></li>`).join('')
+      : `<li class="empty-row">Not in the guide. If you're unsure, try a small portion when you're doing well, and add it to your list if it bothers you.</li>`;
+  }
+
   const COOKOUT = [
     ['Burgers and hot dogs', 'fat, processed'], ['Corn on the cob', 'hard to digest'], ['Baked beans', 'gas, sugar'],
     ['Coleslaw', 'raw cabbage, mayo'], ['Potato salad', 'mayo, fat'], ['BBQ ribs and sauce', 'fat, sugar, spice'],
@@ -2125,11 +2187,13 @@
     const group = FLARE_GROUPS.find(g => g.id === foodGroup) || FLARE_GROUPS[0];
     $('#foods-groups').innerHTML = ordered.list.map(g =>
       `<button type="button" class="seg-pill${g.id === group.id ? ' on' : ''}" data-food-group="${g.id}" aria-pressed="${g.id === group.id}">${esc(g.label)}</button>`).join('');
-    const ideas = group.foods.filter(([f]) => !have.has(f.toLowerCase()));
-    $('#foods-ideas').innerHTML = ideas.length
-      ? ideas.map(([f, why]) => `<button type="button" class="food-idea" data-food-add="${esc(f)}"><span class="food-idea-name">+ ${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></button>`).join('')
-      : '<p class="hint">All of these are on your list.</p>';
-    if (firstRender) { const on = $('#foods-groups .seg-pill.on'); if (on) $('#foods-groups').scrollLeft = on.offsetLeft - 8; }
+    $('#foods-ideas').innerHTML = group.foods.map(([f, why]) => have.has(f.toLowerCase())
+      ? `<div class="food-idea on"><span class="food-idea-name">✓ ${esc(f)}</span><span class="food-idea-why">on your list</span></div>`
+      : `<button type="button" class="food-idea" data-food-add="${esc(f)}" aria-label="Add ${esc(f)} to your list"><span class="food-idea-name">+ ${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></button>`).join('');
+    $('#foods-easier').innerHTML = (EASIER[group.id] || []).map(([f, why]) =>
+      `<div class="food-idea easy"><span class="food-idea-name">${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></div>`).join('');
+    renderFoodCheck();
+    if (firstRender) { const on = $('#foods-groups .seg-pill.on'); if (on) $('#foods-groups').scrollLeft = on.offsetLeft - $('#foods-groups').offsetLeft - 4; }
   }
 
   function bindFoods() {
@@ -2139,6 +2203,7 @@
       if (!input.value.trim()) { input.focus(); return; }
       if (addFlareFoods(input.value)) { buzz(); input.value = ''; renderFoods(); } else toast('Already on your list.');
     });
+    $('#f-food-check').addEventListener('input', ev => { foodQuery = ev.target.value; renderFoodCheck(); });
     $('#view-foods').addEventListener('click', ev => {
       const rm = ev.target.closest('[data-food-remove]');
       if (rm) {
