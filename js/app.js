@@ -2001,6 +2001,10 @@
   // grouped so holiday meals are easy to plan around. Each has a short reason.
   // `month`/`day` mark when a holiday group is suggested first (the group
   // opens automatically from 3 weeks before until the day after).
+  const COOKOUT = [
+    ['Burgers and hot dogs', 'fat, processed'], ['Corn on the cob', 'hard to digest'], ['Baked beans', 'gas, sugar'],
+    ['Coleslaw', 'raw cabbage, mayo'], ['Potato salad', 'mayo, fat'], ['BBQ ribs and sauce', 'fat, sugar, spice'],
+    ['Watermelon', 'fructose'], ['Beer', 'alcohol, gas'] ];
   const FLARE_GROUPS = [
     { id: 'everyday', label: 'Everyday', foods: [
       ['Dairy', 'lactose'], ['Spicy food', 'irritates the gut'], ['Fried or fatty food', 'high fat'],
@@ -2034,10 +2038,23 @@
       ['Ham', 'fat, salt'], ['Deviled eggs', 'fat, spice'], ['Scalloped potatoes', 'dairy, fat'],
       ['Chocolate eggs', 'fat, sugar'], ['Jelly beans and Peeps', 'sugar'], ['Hot cross buns', 'dried fruit'],
       ['Carrot cake', 'nuts, sugar'] ] },
-    { id: 'july4', label: 'Cookout', when: y => new Date(y, 6, 4), foods: [
-      ['Burgers and hot dogs', 'fat, processed'], ['Corn on the cob', 'hard to digest'], ['Baked beans', 'gas, sugar'],
-      ['Coleslaw', 'raw cabbage, mayo'], ['Potato salad', 'mayo, fat'], ['BBQ ribs and sauce', 'fat, sugar, spice'],
-      ['Watermelon', 'fructose'], ['Beer', 'alcohol, gas'] ] },
+    { id: 'memorial', label: 'Memorial Day', when: y => nthWeekday(y, 4, 1, -1), foods: COOKOUT },
+    { id: 'july4', label: '4th of July', when: y => new Date(y, 6, 4), foods: COOKOUT.concat([['Red, white and blue desserts', 'sugar, dye']]) },
+    { id: 'labor', label: 'Labor Day', when: y => nthWeekday(y, 8, 1, 1), foods: COOKOUT },
+    { id: 'valentines', label: "Valentine's Day", when: y => new Date(y, 1, 14), foods: [
+      ['Chocolate', 'fat, caffeine'], ['Candy hearts', 'sugar'], ['Rich dinner out', 'fat, cream sauces'],
+      ['Steak', 'high fat'], ['Cheesecake', 'dairy, fat'], ['Red wine', 'alcohol'], ['Champagne', 'alcohol, bubbles'],
+      ['Chocolate-covered strawberries', 'seeds, fat'] ] },
+    { id: 'stpatricks', label: "St. Patrick's Day", when: y => new Date(y, 2, 17), foods: [
+      ['Corned beef', 'fat, salt'], ['Cabbage', 'gas'], ['Irish soda bread', 'raisins, seeds'],
+      ['Shepherd\'s pie', 'fat'], ['Beer', 'alcohol, gas'], ['Irish whiskey', 'alcohol'], ['Green-dyed sweets', 'sugar, dye'] ] },
+    { id: 'cinco', label: 'Cinco de Mayo', when: y => new Date(y, 4, 5), foods: [
+      ['Tacos', 'spice, fat'], ['Refried beans', 'gas, fat'], ['Salsa and hot sauce', 'spicy'],
+      ['Guacamole', 'fat, onion'], ['Chips', 'fried'], ['Queso', 'dairy, fat'], ['Margaritas', 'alcohol, sugar'] ] },
+    { id: 'birthday', label: 'Birthday', foods: [
+      ['Birthday cake', 'butter, sugar'], ['Frosting', 'fat, sugar'], ['Ice cream', 'dairy, fat'],
+      ['Pizza', 'dairy, fat'], ['Party snacks and chips', 'fried, salt'], ['Soda', 'gas, sugar'],
+      ['Restaurant dinner', 'rich sauces, fat'], ['Cocktails', 'alcohol, sugar'] ] },
     { id: 'halloween', label: 'Halloween', when: y => new Date(y, 9, 31), foods: [
       ['Candy', 'sugar'], ['Sugar-free candy', 'sugar alcohols'], ['Chocolate bars', 'fat, caffeine'],
       ['Caramel apples', 'sugar, skins'], ['Candy corn', 'sugar'], ['Pumpkin seeds', 'rough fiber'] ] }
@@ -2045,25 +2062,33 @@
 
   function thanksgiving(y) { const d = new Date(y, 10, 1); d.setDate(1 + (4 - d.getDay() + 7) % 7 + 21); return d; }
   function superBowl(y) { const d = new Date(y + 1, 1, 1); d.setDate(1 + (7 - d.getDay()) % 7 + 7); return d; }
-  function easter(y) { // Anonymous Gregorian algorithm, for the coming spring
-    if (new Date().getMonth() > 4) y++;
+  // nth weekday (0 = Sunday) of a month; n = -1 means the last one.
+  function nthWeekday(y, month, weekday, n) {
+    if (n < 0) { const d = new Date(y, month + 1, 0); d.setDate(d.getDate() - (d.getDay() - weekday + 7) % 7); return d; }
+    const d = new Date(y, month, 1); d.setDate(1 + (weekday - d.getDay() + 7) % 7 + 7 * (n - 1)); return d;
+  }
+  function easter(y) { // Anonymous Gregorian algorithm
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
       f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
       i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
     return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
   }
 
-  // The holiday group that is coming up (or was yesterday), else Everyday.
-  function seasonalGroup() {
-    const today = startOfDay(new Date()), y = today.getFullYear(), DAY = 86400000;
-    for (const g of FLARE_GROUPS) {
-      if (!g.when) continue;
-      for (const yr of [y - 1, y]) {
-        const diff = Math.round((startOfDay(g.when(yr)) - today) / DAY);
-        if (diff >= -1 && diff <= 21) return g.id;
-      }
+  // Days until a holiday group's next date (yesterday counts as -1).
+  function daysUntil(g) {
+    const today = startOfDay(new Date()), y = today.getFullYear();
+    let best = Infinity;
+    for (const yr of [y - 1, y, y + 1]) {
+      const diff = Math.round((startOfDay(g.when(yr)) - today) / 86400000);
+      if (diff >= -1 && diff < best) best = diff;
     }
-    return 'everyday';
+    return best;
+  }
+  // Everyday and Birthday first, then holidays in the order they come up.
+  function orderedGroups() {
+    const fixed = FLARE_GROUPS.filter(g => !g.when);
+    const dated = FLARE_GROUPS.filter(g => g.when).map(g => ({ g, d: daysUntil(g) })).sort((a, b) => a.d - b.d);
+    return { list: fixed.concat(dated.map(x => x.g)), soon: dated.length && dated[0].d <= 21 ? dated[0].g.id : 'everyday' };
   }
   let foodGroup = null;
 
@@ -2094,14 +2119,17 @@
     $('#foods-list').innerHTML = list.length
       ? list.map((f, i) => `<li><span>${esc(f)}</span><button type="button" class="icon-btn plain" data-food-remove="${i}" aria-label="Remove ${esc(f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
       : '<li class="empty-row">No foods yet. Add the ones that bother you during a flare.</li>';
-    if (!foodGroup) foodGroup = seasonalGroup();
+    const ordered = orderedGroups();
+    const firstRender = !foodGroup;
+    if (!foodGroup) foodGroup = ordered.soon;
     const group = FLARE_GROUPS.find(g => g.id === foodGroup) || FLARE_GROUPS[0];
-    $('#foods-groups').innerHTML = FLARE_GROUPS.map(g =>
+    $('#foods-groups').innerHTML = ordered.list.map(g =>
       `<button type="button" class="seg-pill${g.id === group.id ? ' on' : ''}" data-food-group="${g.id}" aria-pressed="${g.id === group.id}">${esc(g.label)}</button>`).join('');
     const ideas = group.foods.filter(([f]) => !have.has(f.toLowerCase()));
     $('#foods-ideas').innerHTML = ideas.length
       ? ideas.map(([f, why]) => `<button type="button" class="food-idea" data-food-add="${esc(f)}"><span class="food-idea-name">+ ${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></button>`).join('')
       : '<p class="hint">All of these are on your list.</p>';
+    if (firstRender) { const on = $('#foods-groups .seg-pill.on'); if (on) $('#foods-groups').scrollLeft = on.offsetLeft - 8; }
   }
 
   function bindFoods() {
