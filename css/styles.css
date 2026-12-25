@@ -814,6 +814,13 @@ body[data-view="today"] .fab, body[data-view="calendar"] .fab, body[data-view="i
 .foods-list li:first-child { border-top: 0; }
 .foods-list .icon-btn.plain { width: 40px; height: 40px; color: var(--text-3); }
 .foods-list .empty-row { color: var(--text-3); padding: 10px 4px; }
-#foods-ideas { flex-wrap: wrap; }
+.seg-pills { display: flex; gap: 6px; overflow-x: auto; margin: 10px -4px 12px; padding: 0 4px 2px; scrollbar-width: none; }
+.seg-pills::-webkit-scrollbar { display: none; }
+.seg-pill { flex: none; font: inherit; font-size: .85rem; font-weight: 600; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer; }
+.seg-pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.food-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.food-idea { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.food-idea-name { font-size: .9rem; font-weight: 600; }
+.food-idea-why { font-size: .75rem; color: var(--text-3); }
 @media (max-width: 380px) { .tab { font-size: .66rem; } }
 .foods-add .btn { flex: none; width: auto; padding: 0 22px; }

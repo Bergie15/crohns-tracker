@@ -1997,8 +1997,75 @@
   // A plain list of foods that bother you during a flare, kept with your data
   // (so it's in backups) and printed on the doctor report.
 
-  const FLARE_SUGGESTIONS = ['Dairy', 'Spicy food', 'Fried or fatty food', 'Popcorn', 'Nuts and seeds', 'Raw vegetables',
-    'Salad', 'Corn', 'Beans', 'Coffee', 'Alcohol', 'Fizzy drinks', 'Red meat', 'Whole grains', 'Sugar-free sweets'];
+  // Foods commonly reported to bother people with Crohn's during a flare,
+  // grouped so holiday meals are easy to plan around. Each has a short reason.
+  // `month`/`day` mark when a holiday group is suggested first (the group
+  // opens automatically from 3 weeks before until the day after).
+  const FLARE_GROUPS = [
+    { id: 'everyday', label: 'Everyday', foods: [
+      ['Dairy', 'lactose'], ['Spicy food', 'irritates the gut'], ['Fried or fatty food', 'high fat'],
+      ['Popcorn', 'hard to digest'], ['Nuts and seeds', 'rough fiber'], ['Raw vegetables', 'rough fiber'],
+      ['Salad', 'rough fiber'], ['Corn', 'hard to digest'], ['Beans and lentils', 'gas'],
+      ['Broccoli and cabbage', 'gas'], ['Onions and garlic', 'gas'], ['Fruit skins', 'rough fiber'],
+      ['Dried fruit', 'fiber and sugar'], ['Whole grains', 'fiber'], ['Coffee', 'caffeine'],
+      ['Alcohol', 'irritates the gut'], ['Fizzy drinks', 'gas'], ['Red meat', 'high fat'],
+      ['Processed meat', 'fat and salt'], ['Sugary food', 'sugar'], ['Sugar-free sweets', 'sugar alcohols'] ] },
+    { id: 'thanksgiving', label: 'Thanksgiving', when: thanksgiving, foods: [
+      ['Stuffing', 'onion, celery, fat'], ['Gravy', 'high fat'], ['Green bean casserole', 'cream, fried onions'],
+      ['Mashed potatoes with butter and cream', 'dairy, fat'], ['Sweet potato casserole', 'sugar, butter'],
+      ['Cranberry sauce', 'sugar, skins'], ['Corn casserole', 'corn, dairy'], ['Turkey skin', 'high fat'],
+      ['Brussels sprouts', 'gas'], ['Pecan pie', 'nuts, sugar'], ['Pumpkin pie', 'dairy, spice'],
+      ['Buttered rolls', 'fat'], ['Wine', 'alcohol'] ] },
+    { id: 'christmas', label: 'Christmas', when: y => new Date(y, 11, 25), foods: [
+      ['Eggnog', 'dairy, fat, alcohol'], ['Glazed ham', 'fat, salt, sugar'], ['Prime rib', 'high fat'],
+      ['Cheese board', 'dairy, fat'], ['Christmas cookies', 'butter, sugar'], ['Fruitcake', 'dried fruit, nuts'],
+      ['Chocolate', 'fat, caffeine'], ['Candy canes and peppermint', 'sugar'], ['Roasted chestnuts and nuts', 'rough fiber'],
+      ['Brussels sprouts', 'gas'], ['Creamed spinach', 'dairy, fat'], ['Mulled wine', 'alcohol, spice'],
+      ['Hot chocolate', 'dairy, sugar'] ] },
+    { id: 'newyear', label: "New Year's", when: y => new Date(y + 1, 0, 1), foods: [
+      ['Champagne', 'alcohol, bubbles'], ['Cocktails', 'alcohol, sugar'], ['Black-eyed peas', 'gas'],
+      ['Cabbage and sauerkraut', 'gas'], ['Pork and sausage', 'high fat'], ['Party dips', 'dairy, fat'],
+      ['Chips', 'fried'] ] },
+    { id: 'superbowl', label: 'Game day', when: superBowl, foods: [
+      ['Chicken wings', 'fried, spicy'], ['Chili', 'beans, spice'], ['Nachos', 'cheese, fried'],
+      ['Queso and cheese dip', 'dairy, fat'], ['Pizza', 'dairy, fat'], ['Chips and salsa', 'fried, spicy'],
+      ['Beer', 'alcohol, gas'] ] },
+    { id: 'easter', label: 'Easter', when: easter, foods: [
+      ['Ham', 'fat, salt'], ['Deviled eggs', 'fat, spice'], ['Scalloped potatoes', 'dairy, fat'],
+      ['Chocolate eggs', 'fat, sugar'], ['Jelly beans and Peeps', 'sugar'], ['Hot cross buns', 'dried fruit'],
+      ['Carrot cake', 'nuts, sugar'] ] },
+    { id: 'july4', label: 'Cookout', when: y => new Date(y, 6, 4), foods: [
+      ['Burgers and hot dogs', 'fat, processed'], ['Corn on the cob', 'hard to digest'], ['Baked beans', 'gas, sugar'],
+      ['Coleslaw', 'raw cabbage, mayo'], ['Potato salad', 'mayo, fat'], ['BBQ ribs and sauce', 'fat, sugar, spice'],
+      ['Watermelon', 'fructose'], ['Beer', 'alcohol, gas'] ] },
+    { id: 'halloween', label: 'Halloween', when: y => new Date(y, 9, 31), foods: [
+      ['Candy', 'sugar'], ['Sugar-free candy', 'sugar alcohols'], ['Chocolate bars', 'fat, caffeine'],
+      ['Caramel apples', 'sugar, skins'], ['Candy corn', 'sugar'], ['Pumpkin seeds', 'rough fiber'] ] }
+  ];
+
+  function thanksgiving(y) { const d = new Date(y, 10, 1); d.setDate(1 + (4 - d.getDay() + 7) % 7 + 21); return d; }
+  function superBowl(y) { const d = new Date(y + 1, 1, 1); d.setDate(1 + (7 - d.getDay()) % 7 + 7); return d; }
+  function easter(y) { // Anonymous Gregorian algorithm, for the coming spring
+    if (new Date().getMonth() > 4) y++;
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
+      f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+      i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+  }
+
+  // The holiday group that is coming up (or was yesterday), else Everyday.
+  function seasonalGroup() {
+    const today = startOfDay(new Date()), y = today.getFullYear(), DAY = 86400000;
+    for (const g of FLARE_GROUPS) {
+      if (!g.when) continue;
+      for (const yr of [y - 1, y]) {
+        const diff = Math.round((startOfDay(g.when(yr)) - today) / DAY);
+        if (diff >= -1 && diff <= 21) return g.id;
+      }
+    }
+    return 'everyday';
+  }
+  let foodGroup = null;
 
   function flareFoods() {
     const list = store.settings && Array.isArray(store.settings.flareFoods) ? store.settings.flareFoods : null;
@@ -2027,9 +2094,14 @@
     $('#foods-list').innerHTML = list.length
       ? list.map((f, i) => `<li><span>${esc(f)}</span><button type="button" class="icon-btn plain" data-food-remove="${i}" aria-label="Remove ${esc(f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
       : '<li class="empty-row">No foods yet. Add the ones that bother you during a flare.</li>';
-    const ideas = FLARE_SUGGESTIONS.filter(f => !have.has(f.toLowerCase()));
-    $('#foods-ideas-card').classList.toggle('hidden', !ideas.length);
-    $('#foods-ideas').innerHTML = ideas.map(f => `<button type="button" class="chip-btn" data-food-add="${esc(f)}">+ ${esc(f)}</button>`).join('');
+    if (!foodGroup) foodGroup = seasonalGroup();
+    const group = FLARE_GROUPS.find(g => g.id === foodGroup) || FLARE_GROUPS[0];
+    $('#foods-groups').innerHTML = FLARE_GROUPS.map(g =>
+      `<button type="button" class="seg-pill${g.id === group.id ? ' on' : ''}" data-food-group="${g.id}" aria-pressed="${g.id === group.id}">${esc(g.label)}</button>`).join('');
+    const ideas = group.foods.filter(([f]) => !have.has(f.toLowerCase()));
+    $('#foods-ideas').innerHTML = ideas.length
+      ? ideas.map(([f, why]) => `<button type="button" class="food-idea" data-food-add="${esc(f)}"><span class="food-idea-name">+ ${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></button>`).join('')
+      : '<p class="hint">All of these are on your list.</p>';
   }
 
   function bindFoods() {
@@ -2047,6 +2119,8 @@
         if (setFlareFoods(list)) { toast(`Removed ${gone}`); renderFoods(); }
         return;
       }
+      const grp = ev.target.closest('[data-food-group]');
+      if (grp) { foodGroup = grp.dataset.foodGroup; renderFoods(); return; }
       const add = ev.target.closest('[data-food-add]');
       if (add && addFlareFoods(add.dataset.foodAdd)) { buzz(); renderFoods(); }
     });
