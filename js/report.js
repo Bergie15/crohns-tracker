@@ -214,7 +214,8 @@
     const cyc = inf && inf.cyc && typeof inf.cyc === 'object' ? inf.cyc : null;
     // The patient's list of foods that bother them in a flare (Flare foods tab).
     const mine = arr(m.foods).map(f => str(f, 60).trim()).filter(Boolean).slice(0, 40);
-    const foods = mine.length > 0;
+    const never = arr(m.avoid).map(f => str(f, 60).trim()).filter(Boolean).slice(0, 40);
+    const foods = mine.length > 0 || never.length > 0;
     const checks = m.checks && typeof m.checks === 'object' && num(m.checks.n) ? m.checks : null;
     const notes = str(m.notes, 4000).trim();
     const name = str(m.name, 120).trim();
@@ -275,8 +276,10 @@
         ${foods || checks ? `
         <section class="rpt-two">
           ${foods ? `<div>
-            <h2>Foods that agitate symptoms in a flare</h2>
-            <ul class="rpt-foods">${mine.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+            ${never.length ? `<h2>Foods I can't tolerate</h2>
+            <ul class="rpt-foods">${never.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+            ${mine.length ? `<h2${never.length ? ' style="margin-top:8px"' : ''}>Foods that agitate symptoms in a flare</h2>
+            <ul class="rpt-foods">${mine.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
           </div>` : ''}
           ${checks ? `<div>
             <h2>Stress</h2>

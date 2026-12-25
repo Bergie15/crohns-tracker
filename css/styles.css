@@ -807,7 +807,9 @@ body[data-view="today"] .fab, body[data-view="calendar"] .fab, body[data-view="i
 
 /* Flare foods tab */
 .foods-intro { margin: -6px 2px 14px; }
-.foods-add .row { display: flex; gap: 8px; }
+.foods-add .row { display: flex; gap: 8px; margin: 10px 0 4px; }
+.foods-add h3 { margin: 0; }
+.foods-add .hint { margin: 2px 0 0; }
 .foods-add input { flex: 1; min-width: 0; }
 .foods-list { list-style: none; margin: 0; padding: 0; }
 .foods-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 6px 4px; border-top: 1px solid var(--grid); font-size: 1rem; }

@@ -2045,7 +2045,8 @@
     const words = nq.split(' ').filter(w => w.length > 2);
     const hit = name => { const n = norm(name); return n.includes(nq) || (words.length && words.every(w => n.includes(w.replace(/s$/, '')))); };
     const out = new Map();
-    flareFoods().forEach(f => { if (hit(f)) out.set(f.toLowerCase(), { name: f, kind: 'mine', why: 'on your flare list' }); });
+    avoidFoods().forEach(f => { if (hit(f)) out.set(f.toLowerCase(), { name: f, kind: 'never', why: "you've found you can't tolerate it" }); });
+    flareFoods().forEach(f => { if (hit(f) && !out.has(f.toLowerCase())) out.set(f.toLowerCase(), { name: f, kind: 'mine', why: 'bothers you in a flare' }); });
     FLARE_GROUPS.forEach(g => {
       g.foods.forEach(([f, why]) => { const k = f.toLowerCase(); if (hit(f) && !out.has(k)) out.set(k, { name: f, kind: 'hold', why, group: g.label }); });
       (EASIER[g.id] || []).forEach(([f, why]) => { const k = f.toLowerCase(); if (hit(f) && !out.has(k)) out.set(k, { name: f, kind: 'ok', why, group: g.label }); });
@@ -2057,7 +2058,7 @@
     const box = $('#food-check-results');
     if (!foodQuery.trim()) { box.innerHTML = ''; return; }
     const res = checkFood(foodQuery);
-    const TAG = { mine: ['Your list', 'bad'], hold: ['Hold off in a flare', 'warn'], ok: ['Usually easier', 'good'] };
+    const TAG = { never: ["Can't tolerate", 'bad'], mine: ['Your flare list', 'warn'], hold: ['Hold off in a flare', 'warn'], ok: ['Usually easier', 'good'] };
     box.innerHTML = res.length
       ? res.map(r => `<li><div><strong>${esc(r.name)}</strong><span class="food-idea-why">${esc(r.why)}${r.group && r.group !== 'Everyday' ? ' · ' + esc(r.group) : ''}</span></div><span class="food-tag ${TAG[r.kind][1]}">${TAG[r.kind][0]}</span></li>`).join('')
       : `<li class="empty-row">Not in the guide. If you're unsure, try a small portion when you're doing well, and add it to your list if it bothers you.</li>`;
@@ -2162,33 +2163,50 @@
       .map(f => f.charAt(0).toUpperCase() + f.slice(1));
   }
 
-  function setFlareFoods(list) {
-    store.settings.flareFoods = list;
+  // Foods the person can't tolerate at any time (separate from flare foods).
+  function avoidFoods() {
+    const list = store.settings && Array.isArray(store.settings.cantTolerate) ? store.settings.cantTolerate : [];
+    return list.filter(f => typeof f === 'string' && f.trim());
+  }
+
+  const FOOD_LISTS = {
+    flare: { get: flareFoods, key: 'flareFoods' },
+    avoid: { get: avoidFoods, key: 'cantTolerate' }
+  };
+
+  function setFoodList(kind, list) {
+    store.settings[FOOD_LISTS[kind].key] = list;
     return saveStore();
   }
 
-  function addFlareFoods(text) {
-    const have = new Set(flareFoods().map(f => f.toLowerCase()));
+  function addFoods(kind, text) {
+    const have = new Set(FOOD_LISTS[kind].get().map(f => f.toLowerCase()));
     const fresh = String(text).split(/[,\n]/).map(f => f.trim().slice(0, 60)).filter(f => f && !have.has(f.toLowerCase()))
       .map(f => f.charAt(0).toUpperCase() + f.slice(1));
     if (!fresh.length) return false;
-    return setFlareFoods(flareFoods().concat([...new Set(fresh)]));
+    return setFoodList(kind, FOOD_LISTS[kind].get().concat([...new Set(fresh)]));
+  }
+
+  function foodListHtml(kind, list, empty) {
+    return list.length
+      ? list.map((f, i) => `<li><span>${esc(f)}</span><button type="button" class="icon-btn plain" data-food-remove="${i}" data-kind="${kind}" aria-label="Remove ${esc(f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
+      : `<li class="empty-row">${empty}</li>`;
   }
 
   function renderFoods() {
-    const list = flareFoods();
+    const list = flareFoods(), avoid = avoidFoods();
     const have = new Set(list.map(f => f.toLowerCase()));
-    $('#foods-list').innerHTML = list.length
-      ? list.map((f, i) => `<li><span>${esc(f)}</span><button type="button" class="icon-btn plain" data-food-remove="${i}" aria-label="Remove ${esc(f)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
-      : '<li class="empty-row">No foods yet. Add the ones that bother you during a flare.</li>';
+    const never = new Set(avoid.map(f => f.toLowerCase()));
+    $('#foods-list').innerHTML = foodListHtml('flare', list, 'No foods yet. Add the ones that bother you during a flare.');
+    $('#avoid-list').innerHTML = foodListHtml('avoid', avoid, "No foods yet. Add ones you've found you can't tolerate.");
     const ordered = orderedGroups();
     const firstRender = !foodGroup;
     if (!foodGroup) foodGroup = ordered.soon;
     const group = FLARE_GROUPS.find(g => g.id === foodGroup) || FLARE_GROUPS[0];
     $('#foods-groups').innerHTML = ordered.list.map(g =>
       `<button type="button" class="seg-pill${g.id === group.id ? ' on' : ''}" data-food-group="${g.id}" aria-pressed="${g.id === group.id}">${esc(g.label)}</button>`).join('');
-    $('#foods-ideas').innerHTML = group.foods.map(([f, why]) => have.has(f.toLowerCase())
-      ? `<div class="food-idea on"><span class="food-idea-name">✓ ${esc(f)}</span><span class="food-idea-why">on your list</span></div>`
+    $('#foods-ideas').innerHTML = group.foods.map(([f, why]) => have.has(f.toLowerCase()) || never.has(f.toLowerCase())
+      ? `<div class="food-idea on"><span class="food-idea-name">✓ ${esc(f)}</span><span class="food-idea-why">${never.has(f.toLowerCase()) ? "can't tolerate" : 'on your flare list'}</span></div>`
       : `<button type="button" class="food-idea" data-food-add="${esc(f)}" aria-label="Add ${esc(f)} to your list"><span class="food-idea-name">+ ${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></button>`).join('');
     $('#foods-easier').innerHTML = (EASIER[group.id] || []).map(([f, why]) =>
       `<div class="food-idea easy"><span class="food-idea-name">${esc(f)}</span><span class="food-idea-why">${esc(why)}</span></div>`).join('');
@@ -2197,25 +2215,28 @@
   }
 
   function bindFoods() {
-    $('#foods-form').addEventListener('submit', ev => {
-      ev.preventDefault();
-      const input = $('#f-food-new');
-      if (!input.value.trim()) { input.focus(); return; }
-      if (addFlareFoods(input.value)) { buzz(); input.value = ''; renderFoods(); } else toast('Already on your list.');
+    [['#foods-form', '#f-food-new', 'flare'], ['#avoid-form', '#f-avoid-new', 'avoid']].forEach(([form, field, kind]) => {
+      $(form).addEventListener('submit', ev => {
+        ev.preventDefault();
+        const input = $(field);
+        if (!input.value.trim()) { input.focus(); return; }
+        if (addFoods(kind, input.value)) { buzz(); input.value = ''; renderFoods(); } else toast('Already on that list.');
+      });
     });
     $('#f-food-check').addEventListener('input', ev => { foodQuery = ev.target.value; renderFoodCheck(); });
     $('#view-foods').addEventListener('click', ev => {
       const rm = ev.target.closest('[data-food-remove]');
       if (rm) {
-        const list = flareFoods();
+        const kind = rm.dataset.kind === 'avoid' ? 'avoid' : 'flare';
+        const list = FOOD_LISTS[kind].get().slice();
         const [gone] = list.splice(Number(rm.dataset.foodRemove), 1);
-        if (setFlareFoods(list)) { toast(`Removed ${gone}`); renderFoods(); }
+        if (setFoodList(kind, list)) { toast(`Removed ${gone}`); renderFoods(); }
         return;
       }
       const grp = ev.target.closest('[data-food-group]');
       if (grp) { foodGroup = grp.dataset.foodGroup; renderFoods(); return; }
       const add = ev.target.closest('[data-food-add]');
-      if (add && addFlareFoods(add.dataset.foodAdd)) { buzz(); renderFoods(); }
+      if (add && addFoods('flare', add.dataset.foodAdd)) { buzz(); renderFoods(); }
     });
   }
 
@@ -2356,6 +2377,7 @@
       infDays: infusions.filter(e => new Date(e.ts) >= cur[0].date).map(e => dayKey(new Date(e.ts))),
       inf,
       foods: flareFoods(),
+      avoid: avoidFoods(),
       checks: checks.some(d => d.stress) ? { n: checks.filter(d => d.stress).length, stress: avgOf('stress') } : null,
       notes: pref(NOTES_KEY)
     };
