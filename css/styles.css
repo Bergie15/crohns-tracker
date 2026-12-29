@@ -467,6 +467,11 @@ input[type="datetime-local"], input[type="date"], input[type="text"], input[type
 .qchip { font: inherit; font-size: .8rem; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; }
 .qchip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .qchip.flag[aria-pressed="true"] { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.qblood { margin: -4px 0 12px; padding: 10px 12px 2px; border-radius: 14px; background: var(--danger-soft); }
+.qblood-row { display: flex; align-items: baseline; gap: 8px; }
+.qblood-row > span { flex: none; width: 46px; font-size: .75rem; font-weight: 700; color: var(--danger); text-transform: uppercase; letter-spacing: .03em; }
+.qblood .qchips { margin-bottom: 8px; }
+.blood-color { margin-top: 8px; }
 .qpain { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: .85rem; color: var(--text-2); }
 .qpain input { flex: 1; }
 .qpain output { min-width: 82px; text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }

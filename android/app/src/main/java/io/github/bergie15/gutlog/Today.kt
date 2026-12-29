@@ -46,7 +46,8 @@ class Today(
     companion object {
         private const val PREFS = "widget_summary"
         private const val KEY = "summary"
-        private val BLOOD = setOf("blood_bright", "blood_dark", "black_tarry", "pus")
+        private val BLOOD = setOf("blood_bright", "blood_dark", "black_tarry", "pus",
+            "blood_bowl", "blood_paper", "blood_stool", "blood_mucus")
 
         /** Upcoming infusion and events, sent by the app (see Bridge.setSummary). */
         fun saveSummary(context: Context, json: String) {

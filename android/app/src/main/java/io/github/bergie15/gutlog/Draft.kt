@@ -118,10 +118,12 @@ class Draft(
                 .put("updatedAt", now)
         }
 
-        // Same ids, in the same order, as the web app's ABNORMALITIES and COLORS.
+        // Same ids as the web app's ABNORMALITIES and COLORS. New ids go at the
+        // end so the bits of drafts already saved keep their meaning.
         val ABNORMALITIES = listOf(
             "blood_bright", "blood_dark", "black_tarry", "mucus", "pus",
-            "undigested", "greasy", "foul", "straining", "incomplete", "gas"
+            "undigested", "greasy", "foul", "straining", "incomplete", "gas",
+            "blood_bowl", "blood_paper", "blood_stool", "blood_mucus"
         )
         val COLORS = listOf("brown", "light_brown", "dark_brown", "yellow", "green", "red", "black", "pale")
 

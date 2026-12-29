@@ -44,6 +44,10 @@
     { id: 'blood_bright', label: 'Bright red blood', flag: true, blood: true },
     { id: 'blood_dark', label: 'Dark / maroon blood', flag: true, blood: true },
     { id: 'black_tarry', label: 'Black / tarry', flag: true, blood: true },
+    { id: 'blood_bowl', label: 'Blood in the bowl', flag: true, blood: true, where: 'In the bowl' },
+    { id: 'blood_paper', label: 'Blood on toilet paper', flag: true, blood: true, where: 'On toilet paper' },
+    { id: 'blood_stool', label: 'Blood on / in stool', flag: true, blood: true, where: 'On / in stool' },
+    { id: 'blood_mucus', label: 'Bloody mucus', flag: true, blood: true, where: 'In mucus' },
     { id: 'mucus', label: 'Mucus' },
     { id: 'pus', label: 'Pus', flag: true },
     { id: 'undigested', label: 'Undigested food' },
@@ -54,6 +58,9 @@
     { id: 'gas', label: 'Lots of gas' }
   ];
   const ABN_BY_ID = Object.fromEntries(ABNORMALITIES.map(a => [a.id, a]));
+  const BLOOD_WHERE = ABNORMALITIES.filter(a => a.where);
+  const BLOOD_COLOR = ['blood_bright', 'blood_dark', 'black_tarry'];
+  const hasMucus = e => (e.abnormalities || []).some(a => a === 'mucus' || a === 'blood_mucus');
 
   const COLORS = [
     { id: 'brown', label: 'Brown', hex: '#6b4226' },
@@ -480,8 +487,11 @@
 
     $('#urgency-group').innerHTML = radios('urgency', URGENCY.map((u, i) => ({ id: i, label: u })), 0);
 
-    $('#abn-group').innerHTML = ABNORMALITIES.map(a => `
-      <label class="${a.flag ? 'flag' : ''}"><input type="checkbox" name="abn" value="${a.id}"><span>${esc(a.label)}</span></label>`).join('');
+    const abnChip = (a, label) => `
+      <label class="${a.flag ? 'flag' : ''}"><input type="checkbox" name="abn" value="${a.id}"><span>${esc(label || a.label)}</span></label>`;
+    $('#blood-where-group').innerHTML = BLOOD_WHERE.map(a => abnChip(a, a.where)).join('');
+    $('#blood-color-group').innerHTML = BLOOD_COLOR.map(id => abnChip(ABN_BY_ID[id], ({ blood_bright: 'Bright red', blood_dark: 'Dark / maroon', black_tarry: 'Black / tarry stool' })[id])).join('');
+    $('#abn-group').innerHTML = ABNORMALITIES.filter(a => !a.blood).map(a => abnChip(a)).join('');
 
     $('#color-group').innerHTML = COLORS.map(c => `
       <label><input type="radio" name="color" value="${c.id}"><span><i class="color-dot" style="background:${c.hex}"></i>${esc(c.label)}</span></label>`).join('');
@@ -636,11 +646,11 @@
   const Q_DETAILS = [
     { id: 'urgent', label: 'Urgent', urgency: 2 },
     { id: 'accident', label: 'Accident', urgency: 3 },
-    { id: 'blood_bright', label: 'Bright red blood', flag: true },
-    { id: 'blood_dark', label: 'Dark blood', flag: true },
-    { id: 'black_tarry', label: 'Black / tarry', flag: true },
-    { id: 'mucus', label: 'Mucus' }
+    { id: 'mucus', label: 'Mucus' },
+    { id: 'blood', label: 'Blood', flag: true, toggle: true }
   ];
+  const Q_BLOOD_WHERE = [['blood_bowl', 'Bowl'], ['blood_paper', 'Toilet paper'], ['blood_stool', 'Stool'], ['blood_mucus', 'Mucus']];
+  const Q_BLOOD_COLOR = [['blood_bright', 'Bright red'], ['blood_dark', 'Dark'], ['black_tarry', 'Black / tarry']];
   const SHORT_NAMES = ['Hard lumps', 'Lumpy sausage', 'Cracked sausage', 'Smooth snake', 'Soft blobs', 'Mushy', 'Watery'];
   const Q_GAS = 8; // the quick picker's value for "gas only" (0 means nothing picked)
   const shortName = n => (n === GAS || n === Q_GAS ? 'Gas only' : SHORT_NAMES[n - 1]);
@@ -740,6 +750,10 @@
         ${quick.type ? `<div class="qchips">
           ${Q_DETAILS.map(q => `<button type="button" class="qchip ${q.flag ? 'flag' : ''}" data-qdetail="${q.id}" aria-pressed="${quick.details.has(q.id)}">${q.label}</button>`).join('')}
         </div>
+        ${quick.details.has('blood') ? `<div class="qblood">
+          <div class="qblood-row"><span>Where</span><div class="qchips">${Q_BLOOD_WHERE.map(([id, l]) => `<button type="button" class="qchip flag" data-qdetail="${id}" aria-pressed="${quick.details.has(id)}">${l}</button>`).join('')}</div></div>
+          <div class="qblood-row"><span>Color</span><div class="qchips">${Q_BLOOD_COLOR.map(([id, l]) => `<button type="button" class="qchip flag" data-qdetail="${id}" aria-pressed="${quick.details.has(id)}">${l}</button>`).join('')}</div></div>
+        </div>` : ''}
         <label class="qpain">Pain <input type="range" min="0" max="10" step="1" value="${quick.pain}" id="q-pain" aria-label="Pain 0 to 10"><output id="q-pain-out">${quick.pain} · ${PAIN_WORDS[quick.pain]}</output></label>
         ${isToday(selDay) ? '' : `<p class="past-note">Logging for ${esc(d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))} at ${esc(fmtTime(when))}. Use More details to change the time.</p>`}
         <div class="qlog">
@@ -815,7 +829,7 @@
       bristol: quick.type === Q_GAS ? GAS : quick.type,
       pain: quick.pain,
       urgency,
-      abnormalities: Q_DETAILS.filter(q => !q.urgency && quick.details.has(q.id)).map(q => q.id),
+      abnormalities: [...quick.details].filter(id => ABN_BY_ID[id] && (id === 'mucus' || quick.details.has('blood'))),
       color: null,
       notes: ''
     };
@@ -858,8 +872,10 @@
       const q = ev.target.closest('[data-qdetail]');
       if (q) {
         const id = q.dataset.qdetail;
-        if (quick.details.has(id)) quick.details.delete(id);
-        else {
+        if (quick.details.has(id)) {
+          quick.details.delete(id);
+          if (id === 'blood') [...Q_BLOOD_WHERE, ...Q_BLOOD_COLOR].forEach(([b]) => quick.details.delete(b));
+        } else {
           quick.details.add(id);
           if (id === 'urgent') quick.details.delete('accident');
           if (id === 'accident') quick.details.delete('urgent');
@@ -868,6 +884,10 @@
       }
       if (ev.target.closest('#q-log')) {
         if (!quick.type) return;
+        if (quick.details.has('blood') && !Q_BLOOD_WHERE.some(([b]) => quick.details.has(b)) && !Q_BLOOD_COLOR.some(([b]) => quick.details.has(b))) {
+          toast('Tap where you saw the blood.');
+          return;
+        }
         const data = quickEntry();
         if (addEntry(data, `Logged ${typePhrase(data.bristol)} at ${fmtTime(new Date(data.ts))}`)) { resetQuick(); renderToday(); }
         return;
@@ -1778,7 +1798,7 @@
     const rows = [
       ['blood', 'Blood', find(hasBlood)],
       ['urg', 'Urgency', find(e => (e.urgency || 0) >= 2)],
-      ['mucus', 'Mucus', find(e => (e.abnormalities || []).includes('mucus'))]
+      ['mucus', 'Mucus', find(hasMucus)]
     ];
     return `<div class="last-rows">${rows.map(([cls, label, e]) =>
       `<div class="last-row ${cls}"><i></i>${e ? `${label} last noted <b>${esc(timeAgo(e.ts))}</b>` : `No ${label.toLowerCase()} logged`}</div>`).join('')}</div>`;
@@ -2292,7 +2312,8 @@
       tod: [[6, 12], [12, 18], [18, 24], [0, 6]].map(([from, to]) => items.filter(e => { const h = new Date(e.ts).getHours(); return h >= from && h < to; }).length),
       avgPain: r2(n ? items.reduce((s, e) => s + (e.pain || 0), 0) / n : 0),
       severeDays: daysWith(e => (e.pain || 0) >= 7),
-      mucus: items.filter(has('mucus')).length,
+      mucus: items.filter(hasMucus).length,
+      bloodWhere: BLOOD_WHERE.map(a => [a.where.toLowerCase(), items.filter(has(a.id)).length]).filter(w => w[1]),
       black: items.filter(has('black_tarry')).length,
       pus: items.filter(has('pus')).length,
       hard: items.filter(e => isStool(e) && e.bristol <= 2).length,
@@ -2370,7 +2391,7 @@
         b.items.filter(e => (e.urgency || 0) >= 2).length,
         b.items.filter(e => new Date(e.ts).getHours() < 6).length,
         b.items.length ? Math.max(...b.items.map(e => e.pain || 0)) : 0,
-        b.items.filter(e => (e.abnormalities || []).includes('mucus')).length,
+        b.items.filter(hasMucus).length,
         crampsOn(b.key),
         b.items.slice().sort((x, y) => x.ts.localeCompare(y.ts)).map(e => e.bristol)
       ]),

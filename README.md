@@ -1,6 +1,6 @@
 # Gut Log (crohns-tracker)
 
-A private tracker for Crohn's symptoms: log bowel movements on the **Bristol stool scale** with pain, urgency, blood and other symptoms, plus gas-only trips, **cramping, daily stress and infusions**, and keep a list of foods that agitate a flare. It shows trends and makes a report for your doctor.
+A private tracker for Crohn's symptoms: log bowel movements on the **Bristol stool scale** with pain, urgency, blood (and where you saw it: bowl, toilet paper, stool or mucus) and other symptoms, plus gas-only trips, **cramping, daily stress and infusions**, and keep a list of foods that agitate a flare. It shows trends and makes a report for your doctor.
 
 **Private by design:** all data stays on your device; the app itself never goes online. In the Android app, **automatic backup** keeps a copy in a file you choose (e.g. in Google Drive, which uploads it), optionally locked with a passcode.
 
@@ -17,7 +17,7 @@ Four tabs and one **+** button:
 
 | | |
 |---|---|
-| **Today** | A row of chips for the day (cramping, next infusion, next appointment; tap one to open it), a **stress** slider (1 very low to 5 very high, one rating per day), the stool logger (tap a Bristol type or **Gas only**, add urgency, blood, mucus and pain, then **Log**), and a timeline of everything logged that day. Pick an earlier day from the date strip. The gear opens **Settings** |
+| **Today** | A row of chips for the day (cramping, next infusion, next appointment; tap one to open it), a **stress** slider (1 very low to 5 very high, one rating per day), the stool logger (tap a Bristol type or **Gas only**, add urgency, mucus, pain and **Blood** (where you saw it and its color), then **Log**), and a timeline of everything logged that day. Pick an earlier day from the date strip. The gear opens **Settings** |
 | **Calendar** | **Month:** appointments, tests, meds pickups and trips (multi-day events as bars), logged and upcoming infusions, and two bubbles per day: bowel movements (colored by how the day went) and cramping (purple). Tap a day for a pop-up with its details. **List:** everything logged, by day; tap to edit |
 | **Insights** | **Overview:** three headline numbers (bowel movements a day, liquid a day, days with blood) against the previous period, one chart, then folding sections for pain, cramping, infusion cycle, stool types, time of day and a daily table. The **doctor report** is at the top and bottom |
 | **Flare foods** | **Check a food:** type any food to see if it's one to hold off on in a flare or usually easier (or already on your list). **Meal guide:** for each group, foods to hold off on and gentler picks. Two lists of your own: **Can't tolerate** (foods you can't eat at any time) and **Bothers me in a flare**; both print on the doctor report. Type to add (commas add several), or tap a common trigger food to add it, grouped as Everyday, Birthday and American holidays (New Year's, Game day, Valentine's Day, St. Patrick's Day, Easter, Cinco de Mayo, Memorial Day, 4th of July, Labor Day, Halloween, Thanksgiving, Christmas), listed in the order they come up; the next holiday opens first from 3 weeks out. Tap × to remove. The list prints on the doctor report |

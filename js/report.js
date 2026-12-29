@@ -200,7 +200,8 @@
     const flags = [];
     if (num(c.bloodTimes)) {
       const kinds = [['bright red blood', num(c.bright)], ['dark / maroon blood', num(c.dark)]].filter(k => k[1]);
-      flags.push(`Blood in stool on ${plural(num(c.bloodDays), 'day')} (${kinds.map(k => `${k[0]} ×${k[1]}`).join(', ') || plural(num(c.bloodTimes), 'time')})`);
+      const where = arr(c.bloodWhere).filter(w => Array.isArray(w) && num(w[1])).map(w => `${str(w[0], 30)} ×${num(w[1])}`);
+      flags.push(`Blood on ${plural(num(c.bloodDays), 'day')} (${kinds.map(k => `${k[0]} ×${k[1]}`).join(', ') || plural(num(c.bloodTimes), 'time')})${where.length ? `; seen ${where.join(', ')}` : ''}`);
     }
     if (num(c.black)) flags.push(`Black / tarry stool ×${num(c.black)}`);
     if (num(c.night)) flags.push(`Night-time bowel movements on ${plural(num(c.nightDays), 'night')}`);
